@@ -1,0 +1,30 @@
+{
+  "name": "custom-erp",
+  "private": true,
+  "packageManager": "pnpm@9.11.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:isolation": "pnpm --filter @custom-erp/api test:isolation",
+    "db:generate": "pnpm --filter @custom-erp/db generate",
+    "db:push": "pnpm --filter @custom-erp/db db:push",
+    "db:apply-rls": "pnpm --filter @custom-erp/db apply-rls",
+    "db:migrate:dev": "pnpm --filter @custom-erp/db migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @custom-erp/db migrate:deploy",
+    "db:seed:reference": "pnpm --filter @custom-erp/db seed:reference",
+    "db:seed:dev": "pnpm --filter @custom-erp/db seed:dev"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "^16.9.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  }
+}

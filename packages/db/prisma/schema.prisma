@@ -1,0 +1,1276 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["platform", "app", "audit", "reporting"]
+}
+
+// ============================================================================
+// PLATFORM SCHEMA (platform_runtime)
+// ============================================================================
+
+enum TenantStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  OFFBOARDING
+  @@schema("platform")
+}
+
+enum ConfigVersionStatus {
+  DRAFT
+  PUBLISHED
+  SUPERSEDED
+  @@schema("platform")
+}
+
+model Tenant {
+  id              String       @id @db.Uuid
+  slug            String       @unique
+  name            String
+  status          TenantStatus @default(ACTIVE)
+  primaryCountry  String       @default("IN") @map("primary_country") @db.Char(2)
+  defaultCurrency String       @default("INR") @map("default_currency") @db.Char(3)
+  timezone        String       @default("Asia/Kolkata")
+  kmsKeyId        String       @map("kms_key_id")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  configVersions   ConfigVersion[]
+  breakGlassGrants BreakGlassGrant[]
+  subscriptions    Subscription[]
+  usageMeters      UsageMeter[]
+
+  @@map("tenants")
+  @@schema("platform")
+}
+
+model Subscription {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  planCode   String   @map("plan_code")
+  status     String   @default("ACTIVE")
+  limitsJson Json     @map("limits_json")
+  startsAt   DateTime @default(now()) @map("starts_at") @db.Timestamptz(6)
+  endsAt     DateTime? @map("ends_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("subscriptions")
+  @@schema("platform")
+}
+
+model UsageMeter {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  metricKey   String   @map("metric_key")
+  periodMonth String   @map("period_month")
+  value       Int      @default(0)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, metricKey, periodMonth])
+  @@map("usage_meters")
+  @@schema("platform")
+}
+
+model ConfigVersion {
+  id            String              @id @db.Uuid
+  tenantId      String              @map("tenant_id") @db.Uuid
+  versionNo     Int                 @map("version_no")
+  status        ConfigVersionStatus @default(DRAFT)
+  effectiveFrom DateTime            @map("effective_from") @db.Timestamptz(6)
+  payloadJson   Json                @map("payload_json")
+  publishedAt   DateTime?           @map("published_at") @db.Timestamptz(6)
+  publishedBy   String?             @map("published_by") @db.Uuid
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, versionNo])
+  @@index([tenantId, status])
+  @@map("config_versions")
+  @@schema("platform")
+}
+
+model BreakGlassGrant {
+  id                    String    @id @db.Uuid
+  tenantId              String    @map("tenant_id") @db.Uuid
+  platformUserId        String    @map("platform_user_id") @db.Uuid
+  reason                String
+  ticketId              String    @map("ticket_id")
+  allowRestrictedFields Boolean   @default(false) @map("allow_restricted_fields")
+  expiresAt             DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt             DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, expiresAt])
+  @@map("break_glass_grants")
+  @@schema("platform")
+}
+
+// ============================================================================
+// APP SCHEMA (app_runtime - RLS ENFORCED ON EVERY TABLE)
+// ============================================================================
+
+enum DocumentStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  POSTED
+  CANCELLED
+  REVERSED
+  @@schema("app")
+}
+
+enum PeriodStatus {
+  OPEN
+  LOCKED
+  CLOSED
+  @@schema("app")
+}
+
+enum ApprovalStepStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SKIPPED
+  @@schema("app")
+}
+
+model Company {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  code         String
+  name         String
+  baseCurrency String   @default("INR") @map("base_currency") @db.Char(3)
+  timezone     String   @default("Asia/Kolkata")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String   @map("created_by") @db.Uuid
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy    String   @map("updated_by") @db.Uuid
+  version      Int      @default(1)
+
+  branches       Branch[]
+  fiscalYears    FiscalYear[]
+  numberSeries   NumberSeries[]
+  accounts       Account[]
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("companies")
+  @@schema("app")
+}
+
+model Branch {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  code      String
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String   @map("created_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy String   @map("updated_by") @db.Uuid
+  version   Int      @default(1)
+
+  company        Company         @relation(fields: [tenantId, companyId], references: [tenantId, id])
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, companyId, code])
+  @@index([tenantId, companyId])
+  @@map("branches")
+  @@schema("app")
+}
+
+model User {
+  id           String    @id @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  email        String
+  fullName     String    @map("full_name")
+  passwordHash String    @map("password_hash")
+  totpSecret   String?   @map("totp_secret")
+  mfaEnabled   Boolean   @default(false) @map("mfa_enabled")
+  isActive     Boolean   @default(true) @map("is_active")
+  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String    @map("created_by") @db.Uuid
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy    String    @map("updated_by") @db.Uuid
+  version      Int       @default(1)
+
+  userRoles      UserRole[]
+  deviceSessions DeviceSession[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, email])
+  @@map("users")
+  @@schema("app")
+}
+
+model Role {
+  id                String   @id @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  code              String
+  name              String
+  recordScope       String   @default("COMPANY") @map("record_scope")
+  maxApprovalAmount Decimal? @map("max_approval_amount") @db.Decimal(19, 4)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String   @map("created_by") @db.Uuid
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy         String   @map("updated_by") @db.Uuid
+  version           Int      @default(1)
+
+  permissions RolePermission[]
+  userRoles   UserRole[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("roles")
+  @@schema("app")
+}
+
+model RolePermission {
+  id            String @id @db.Uuid
+  tenantId      String @map("tenant_id") @db.Uuid
+  roleId        String @map("role_id") @db.Uuid
+  permissionKey String @map("permission_key")
+
+  role Role @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, roleId, permissionKey])
+  @@index([tenantId, permissionKey])
+  @@map("role_permissions")
+  @@schema("app")
+}
+
+model UserRole {
+  id       String @id @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+  roleId   String @map("role_id") @db.Uuid
+
+  user User @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Cascade)
+  role Role @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, roleId])
+  @@map("user_roles")
+  @@schema("app")
+}
+
+model DeviceSession {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  deviceName       String    @map("device_name")
+  pushToken        String?   @map("push_token")
+  refreshTokenHash String    @map("refresh_token_hash")
+  familyId         String    @map("family_id") @db.Uuid
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@index([tenantId, familyId])
+  @@map("device_sessions")
+  @@schema("app")
+}
+
+model NumberSeries {
+  id           String  @id @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  companyId    String  @map("company_id") @db.Uuid
+  branchId     String? @map("branch_id") @db.Uuid
+  documentType String  @map("document_type")
+  fiscalYearId String  @map("fiscal_year_id") @db.Uuid
+  prefix       String
+  nextValue    Int     @default(1) @map("next_value")
+  padding      Int     @default(5)
+
+  company Company @relation(fields: [tenantId, companyId], references: [tenantId, id])
+
+  @@unique([tenantId, companyId, branchId, documentType, fiscalYearId])
+  @@map("number_series")
+  @@schema("app")
+}
+
+model FiscalYear {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  code      String
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(6)
+
+  company Company            @relation(fields: [tenantId, companyId], references: [tenantId, id])
+  periods AccountingPeriod[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, companyId, code])
+  @@map("fiscal_years")
+  @@schema("app")
+}
+
+model AccountingPeriod {
+  id           String       @id @db.Uuid
+  tenantId     String       @map("tenant_id") @db.Uuid
+  fiscalYearId String       @map("fiscal_year_id") @db.Uuid
+  code         String
+  startsAt     DateTime     @map("starts_at") @db.Timestamptz(6)
+  endsAt       DateTime     @map("ends_at") @db.Timestamptz(6)
+  status       PeriodStatus @default(OPEN)
+
+  fiscalYear     FiscalYear     @relation(fields: [tenantId, fiscalYearId], references: [tenantId, id])
+  journalEntries JournalEntry[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, fiscalYearId, code])
+  @@map("accounting_periods")
+  @@schema("app")
+}
+
+model Account {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  code      String
+  name      String
+  type      String   // ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+  isControl Boolean  @default(false) @map("is_control")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String   @map("created_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy String   @map("updated_by") @db.Uuid
+  version   Int      @default(1)
+
+  company      Company       @relation(fields: [tenantId, companyId], references: [tenantId, id])
+  journalLines JournalLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, companyId, code])
+  @@map("accounts")
+  @@schema("app")
+}
+
+model ExchangeRate {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  fromCurrency String   @map("from_currency") @db.Char(3)
+  toCurrency   String   @map("to_currency") @db.Char(3)
+  rate         Decimal  @db.Decimal(18, 8)
+  effectiveAt  DateTime @map("effective_at") @db.Timestamptz(6)
+  source       String   @default("MANUAL")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String   @map("created_by") @db.Uuid
+
+  @@unique([tenantId, fromCurrency, toCurrency, effectiveAt])
+  @@map("exchange_rates")
+  @@schema("app")
+}
+
+model UomConversion {
+  id        String  @id @db.Uuid
+  tenantId  String  @map("tenant_id") @db.Uuid
+  fromUom   String  @map("from_uom")
+  toUom     String  @map("to_uom")
+  factor    Decimal @db.Decimal(18, 6)
+
+  @@unique([tenantId, fromUom, toUom])
+  @@map("uom_conversions")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 4 — INVENTORY, WAREHOUSE, GRN & VENDOR INVOICE
+// ============================================================================
+
+enum StockStatus {
+  AVAILABLE
+  QUARANTINE
+  REJECTED
+  IN_TRANSIT
+  @@schema("app")
+}
+
+model Warehouse {
+  id                  String   @id @db.Uuid
+  tenantId            String   @map("tenant_id") @db.Uuid
+  branchId            String   @map("branch_id") @db.Uuid
+  code                String
+  name                String
+  allowNegativeStock  Boolean  @default(false) @map("allow_negative_stock")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy           String   @map("created_by") @db.Uuid
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy           String   @map("updated_by") @db.Uuid
+  version             Int      @default(1)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("warehouses")
+  @@schema("app")
+}
+
+model StockBalance {
+  id          String      @id @db.Uuid
+  tenantId    String      @map("tenant_id") @db.Uuid
+  warehouseId String      @map("warehouse_id") @db.Uuid
+  itemId      String      @map("item_id") @db.Uuid
+  batchNo     String      @default("") @map("batch_no")
+  stockStatus StockStatus @default(AVAILABLE) @map("stock_status")
+  qtyOnHand   Decimal     @default(0) @map("qty_on_hand") @db.Decimal(18, 6)
+  avgUnitCost Decimal     @default(0) @map("avg_unit_cost") @db.Decimal(19, 4)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, warehouseId, itemId, batchNo, stockStatus])
+  @@index([tenantId, itemId])
+  @@map("stock_balances")
+  @@schema("app")
+}
+
+model StockLedgerEntry {
+  id            String      @id @db.Uuid
+  tenantId      String      @map("tenant_id") @db.Uuid
+  warehouseId   String      @map("warehouse_id") @db.Uuid
+  itemId        String      @map("item_id") @db.Uuid
+  batchNo       String      @default("") @map("batch_no")
+  stockStatus   StockStatus @default(AVAILABLE) @map("stock_status")
+  qtyDelta      Decimal     @map("qty_delta") @db.Decimal(18, 6)
+  unitCost      Decimal     @map("unit_cost") @db.Decimal(19, 4)
+  valueDelta    Decimal     @map("value_delta") @db.Decimal(19, 4)
+  sourceDocType String      @map("source_doc_type")
+  sourceDocId   String      @map("source_doc_id") @db.Uuid
+  postedAt      DateTime    @default(now()) @map("posted_at") @db.Timestamptz(6)
+  createdBy     String      @map("created_by") @db.Uuid
+
+  @@index([tenantId, warehouseId, itemId, postedAt])
+  @@index([tenantId, sourceDocType, sourceDocId])
+  @@map("stock_ledger_entries")
+  @@schema("app")
+}
+
+model GoodsReceipt {
+  id              String         @id @db.Uuid
+  tenantId        String         @map("tenant_id") @db.Uuid
+  companyId       String         @map("company_id") @db.Uuid
+  warehouseId     String         @map("warehouse_id") @db.Uuid
+  purchaseOrderId String         @map("purchase_order_id") @db.Uuid
+  documentNumber  String         @map("document_number")
+  status          DocumentStatus @default(POSTED)
+  receiptDate     DateTime       @map("receipt_date") @db.Timestamptz(6)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String         @map("created_by") @db.Uuid
+
+  lines GoodsReceiptLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@index([tenantId, purchaseOrderId])
+  @@map("goods_receipts")
+  @@schema("app")
+}
+
+model GoodsReceiptLine {
+  id                  String  @id @db.Uuid
+  tenantId            String  @map("tenant_id") @db.Uuid
+  goodsReceiptId      String  @map("goods_receipt_id") @db.Uuid
+  purchaseOrderLineId String  @map("purchase_order_line_id") @db.Uuid
+  itemId              String  @map("item_id") @db.Uuid
+  batchNo             String  @default("") @map("batch_no")
+  receivedQty         Decimal @map("received_qty") @db.Decimal(18, 6)
+  unitCost            Decimal @map("unit_cost") @db.Decimal(19, 4)
+
+  goodsReceipt GoodsReceipt @relation(fields: [tenantId, goodsReceiptId], references: [tenantId, id], onDelete: Cascade)
+
+  @@map("goods_receipt_lines")
+  @@schema("app")
+}
+
+model VendorInvoice {
+  id              String         @id @db.Uuid
+  tenantId        String         @map("tenant_id") @db.Uuid
+  companyId       String         @map("company_id") @db.Uuid
+  vendorId        String         @map("vendor_id") @db.Uuid
+  purchaseOrderId String         @map("purchase_order_id") @db.Uuid
+  goodsReceiptId  String         @map("goods_receipt_id") @db.Uuid
+  documentNumber  String         @map("document_number")
+  status          DocumentStatus @default(POSTED)
+  invoiceDate     DateTime       @map("invoice_date") @db.Timestamptz(6)
+  currencyCode    String         @default("INR") @map("currency_code") @db.Char(3)
+  totalAmount     Decimal        @map("total_amount") @db.Decimal(19, 4)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String         @map("created_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@map("vendor_invoices")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 5 — TAX ENGINE, SALES, BILLING, CREDIT NOTES & RECEIPTS
+// ============================================================================
+
+model TaxCode {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  countryCode String   @map("country_code") @db.Char(2)
+  code        String
+  name        String
+  isActive    Boolean  @default(true) @map("is_active")
+
+  rules TaxRule[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, countryCode, code])
+  @@map("tax_codes")
+  @@schema("app")
+}
+
+model TaxRule {
+  id             String    @id @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  taxCodeId      String    @map("tax_code_id") @db.Uuid
+  effectiveFrom  DateTime  @map("effective_from") @db.Timestamptz(6)
+  effectiveTo    DateTime? @map("effective_to") @db.Timestamptz(6)
+  ratePercent    Decimal   @map("rate_percent") @db.Decimal(8, 4)
+  componentsJson Json      @map("components_json") // e.g. [{ code: "CGST", rate: "9" }, { code: "SGST", rate: "9" }]
+
+  taxCode TaxCode @relation(fields: [tenantId, taxCodeId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, taxCodeId, effectiveFrom])
+  @@map("tax_rules")
+  @@schema("app")
+}
+
+model SalesOrder {
+  id             String         @id @db.Uuid
+  tenantId       String         @map("tenant_id") @db.Uuid
+  companyId      String         @map("company_id") @db.Uuid
+  warehouseId    String         @map("warehouse_id") @db.Uuid
+  customerId     String         @map("customer_id") @db.Uuid
+  documentNumber String         @map("document_number")
+  status         DocumentStatus @default(APPROVED)
+  orderDate      DateTime       @map("order_date") @db.Timestamptz(6)
+  currencyCode   String         @default("INR") @map("currency_code") @db.Char(3)
+  subtotalAmount Decimal        @default(0) @map("subtotal_amount") @db.Decimal(19, 4)
+  taxAmount      Decimal        @default(0) @map("tax_amount") @db.Decimal(19, 4)
+  totalAmount    Decimal        @default(0) @map("total_amount") @db.Decimal(19, 4)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String         @map("created_by") @db.Uuid
+  version        Int            @default(1)
+
+  lines SalesOrderLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@map("sales_orders")
+  @@schema("app")
+}
+
+model SalesOrderLine {
+  id           String  @id @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  salesOrderId String  @map("sales_order_id") @db.Uuid
+  lineNo       Int     @map("line_no")
+  itemId       String  @map("item_id") @db.Uuid
+  taxCodeId    String? @map("tax_code_id") @db.Uuid
+  quantity     Decimal @db.Decimal(18, 6)
+  unitPrice    Decimal @map("unit_price") @db.Decimal(19, 4)
+  discountPct  Decimal @default(0) @map("discount_pct") @db.Decimal(6, 2)
+  lineSubtotal Decimal @map("line_subtotal") @db.Decimal(19, 4)
+  lineTax      Decimal @default(0) @map("line_tax") @db.Decimal(19, 4)
+
+  salesOrder SalesOrder @relation(fields: [tenantId, salesOrderId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, salesOrderId, lineNo])
+  @@map("sales_order_lines")
+  @@schema("app")
+}
+
+model SalesInvoice {
+  id             String         @id @db.Uuid
+  tenantId       String         @map("tenant_id") @db.Uuid
+  companyId      String         @map("company_id") @db.Uuid
+  customerId     String         @map("customer_id") @db.Uuid
+  salesOrderId   String?        @map("sales_order_id") @db.Uuid
+  documentNumber String         @map("document_number")
+  status         DocumentStatus @default(POSTED)
+  invoiceDate    DateTime       @map("invoice_date") @db.Timestamptz(6)
+  currencyCode   String         @default("INR") @map("currency_code") @db.Char(3)
+  subtotalAmount Decimal        @map("subtotal_amount") @db.Decimal(19, 4)
+  taxAmount      Decimal        @map("tax_amount") @db.Decimal(19, 4)
+  totalAmount    Decimal        @map("total_amount") @db.Decimal(19, 4)
+  paidAmount     Decimal        @default(0) @map("paid_amount") @db.Decimal(19, 4)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String         @map("created_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@map("sales_invoices")
+  @@schema("app")
+}
+
+model CreditNote {
+  id             String         @id @db.Uuid
+  tenantId       String         @map("tenant_id") @db.Uuid
+  companyId      String         @map("company_id") @db.Uuid
+  customerId     String         @map("customer_id") @db.Uuid
+  salesInvoiceId String         @map("sales_invoice_id") @db.Uuid
+  documentNumber String         @map("document_number")
+  reason         String
+  currencyCode   String         @default("INR") @map("currency_code") @db.Char(3)
+  totalAmount    Decimal        @map("total_amount") @db.Decimal(19, 4)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String         @map("created_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@map("credit_notes")
+  @@schema("app")
+}
+
+model CustomerReceipt {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  customerId     String   @map("customer_id") @db.Uuid
+  salesInvoiceId String   @map("sales_invoice_id") @db.Uuid
+  documentNumber String   @map("document_number")
+  receiptDate    DateTime @map("receipt_date") @db.Timestamptz(6)
+  currencyCode   String   @default("INR") @map("currency_code") @db.Char(3)
+  amount         Decimal  @db.Decimal(19, 4)
+  paymentMethod  String   @default("BANK_TRANSFER") @map("payment_method")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String   @map("created_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@map("customer_receipts")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 6 — HRMS, ATTENDANCE, WAGES, PAYROLL & LOANS
+// ============================================================================
+
+enum PayBasis {
+  DAILY
+  WEEKLY
+  MONTHLY
+  HOURLY
+  PIECE_RATE
+  CONTRACT
+  @@schema("app")
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  CALCULATED
+  REVIEWED
+  APPROVED
+  LOCKED
+  PAID
+  POSTED
+  @@schema("app")
+}
+
+model EmployeeCategory {
+  id   String @id @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  code String
+  name String
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("employee_categories")
+  @@schema("app")
+}
+
+model PayScheme {
+  id               String   @id @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  categoryId       String   @map("category_id") @db.Uuid
+  code             String
+  name             String
+  payBasis         PayBasis @map("pay_basis")
+  effectiveFrom    DateTime @map("effective_from") @db.Timestamptz(6)
+  baseRate         Decimal  @map("base_rate") @db.Decimal(19, 4)
+  overtimeFormula  String   @default("overtime_hours * (base_rate / 8) * 1.5") @map("overtime_formula")
+  earningsFormula  String   @map("earnings_formula")
+  statutoryPack    String   @default("IN_STATUTORY_V1") @map("statutory_pack")
+  maxLoanRecoveryPct Decimal @default(50) @map("max_loan_recovery_pct") @db.Decimal(5, 2)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code, effectiveFrom])
+  @@map("pay_schemes")
+  @@schema("app")
+}
+
+model Employee {
+  id              String   @id @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  categoryId      String   @map("category_id") @db.Uuid
+  empCode         String   @map("emp_code")
+  fullName        String   @map("full_name")
+  currencyCode    String   @default("INR") @map("currency_code") @db.Char(3)
+  encryptedBank   String?  @map("encrypted_bank")
+  encryptedTaxId  String?  @map("encrypted_tax_id")
+  isActive        Boolean  @default(true) @map("is_active")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, empCode])
+  @@map("employees")
+  @@schema("app")
+}
+
+model AttendanceLog {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  employeeId    String   @map("employee_id") @db.Uuid
+  workDate      DateTime @map("work_date") @db.Timestamptz(6)
+  status        String   // PRESENT, HALF_DAY, ABSENT, HOLIDAY, WEEKLY_OFF
+  hoursWorked   Decimal  @default(0) @map("hours_worked") @db.Decimal(6, 2)
+  overtimeHours Decimal  @default(0) @map("overtime_hours") @db.Decimal(6, 2)
+  isLocked      Boolean  @default(false) @map("is_locked")
+
+  @@unique([tenantId, employeeId, workDate])
+  @@map("attendance_logs")
+  @@schema("app")
+}
+
+model PieceRateRecord {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  employeeId   String   @map("employee_id") @db.Uuid
+  workDate     DateTime @map("work_date") @db.Timestamptz(6)
+  operation    String   // e.g. TEA_PLUCKING_KG, CARDAMOM_HARVEST_KG
+  approvedQty  Decimal  @map("approved_qty") @db.Decimal(18, 6)
+  rejectedQty  Decimal  @default(0) @map("rejected_qty") @db.Decimal(18, 6)
+  unitRate     Decimal  @map("unit_rate") @db.Decimal(19, 4)
+  approvedBy   String   @map("approved_by") @db.Uuid
+
+  @@index([tenantId, employeeId, workDate])
+  @@map("piece_rate_records")
+  @@schema("app")
+}
+
+model EmployeeAdvance {
+  id              String   @id @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  employeeId      String   @map("employee_id") @db.Uuid
+  principalAmount Decimal  @map("principal_amount") @db.Decimal(19, 4)
+  balanceAmount   Decimal  @map("balance_amount") @db.Decimal(19, 4)
+  installmentAmt  Decimal  @map("installment_amt") @db.Decimal(19, 4)
+  status          String   @default("ACTIVE") // ACTIVE, SETTLED
+
+  @@index([tenantId, employeeId, status])
+  @@map("employee_advances")
+  @@schema("app")
+}
+
+model PayrollRun {
+  id           String           @id @db.Uuid
+  tenantId     String           @map("tenant_id") @db.Uuid
+  companyId    String           @map("company_id") @db.Uuid
+  periodCode   String           @map("period_code") // e.g. 2026-12
+  runType      String           @default("REGULAR") @map("run_type") // REGULAR, SUPPLEMENTARY, ARREARS
+  status       PayrollRunStatus @default(DRAFT)
+  totalGross   Decimal          @default(0) @map("total_gross") @db.Decimal(19, 4)
+  totalNet     Decimal          @default(0) @map("total_net") @db.Decimal(19, 4)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String           @map("created_by") @db.Uuid
+
+  items PayrollItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, companyId, periodCode, runType])
+  @@map("payroll_runs")
+  @@schema("app")
+}
+
+model PayrollItem {
+  id                 String  @id @db.Uuid
+  tenantId           String  @map("tenant_id") @db.Uuid
+  payrollRunId       String  @map("payroll_run_id") @db.Uuid
+  employeeId         String  @map("employee_id") @db.Uuid
+  baseEarnings       Decimal @map("base_earnings") @db.Decimal(19, 4)
+  overtimePay        Decimal @map("overtime_pay") @db.Decimal(19, 4)
+  allowances         Decimal @default(0) @db.Decimal(19, 4)
+  grossPay           Decimal @map("gross_pay") @db.Decimal(19, 4)
+  statutoryDeduction Decimal @map("statutory_deduction") @db.Decimal(19, 4)
+  otherDeduction     Decimal @default(0) @map("other_deduction") @db.Decimal(19, 4)
+  loanRecovery       Decimal @default(0) @map("loan_recovery") @db.Decimal(19, 4)
+  netPay             Decimal @map("net_pay") @db.Decimal(19, 4)
+  currencyCode       String  @default("INR") @map("currency_code") @db.Char(3)
+
+  payrollRun PayrollRun @relation(fields: [tenantId, payrollRunId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, payrollRunId, employeeId])
+  @@map("payroll_items")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 7 — R2 OPERATIONS: PRODUCTION, QC, PACKING & DISPATCH
+// ============================================================================
+
+model BomVersion {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  finishedItemId String  @map("finished_item_id") @db.Uuid
+  versionCode   String   @map("version_code")
+  effectiveFrom DateTime @map("effective_from") @db.Timestamptz(6)
+  isActive      Boolean  @default(true) @map("is_active")
+
+  lines BomLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, finishedItemId, versionCode])
+  @@map("bom_versions")
+  @@schema("app")
+}
+
+model BomLine {
+  id           String  @id @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  bomVersionId String  @map("bom_version_id") @db.Uuid
+  rawItemId    String  @map("raw_item_id") @db.Uuid
+  qtyPerUnit   Decimal @map("qty_per_unit") @db.Decimal(18, 6)
+  scrapPct     Decimal @default(0) @map("scrap_pct") @db.Decimal(5, 2)
+
+  bomVersion BomVersion @relation(fields: [tenantId, bomVersionId], references: [tenantId, id], onDelete: Cascade)
+
+  @@map("bom_lines")
+  @@schema("app")
+}
+
+model ProductionOrder {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  warehouseId    String   @map("warehouse_id") @db.Uuid
+  bomVersionId   String   @map("bom_version_id") @db.Uuid
+  documentNumber String   @map("document_number")
+  status         String   @default("PLANNED") // PLANNED, IN_PROGRESS, COMPLETED
+  plannedQty     Decimal  @map("planned_qty") @db.Decimal(18, 6)
+  producedQty    Decimal  @default(0) @map("produced_qty") @db.Decimal(18, 6)
+  scrapQty       Decimal  @default(0) @map("scrap_qty") @db.Decimal(18, 6)
+  wipMaterialCost Decimal @default(0) @map("wip_material_cost") @db.Decimal(19, 4)
+  wipLaborCost    Decimal @default(0) @map("wip_labor_cost") @db.Decimal(19, 4)
+  wipOverheadCost Decimal @default(0) @map("wip_overhead_cost") @db.Decimal(19, 4)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String   @map("created_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@map("production_orders")
+  @@schema("app")
+}
+
+model QcInspection {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  itemId      String   @map("item_id") @db.Uuid
+  batchNo     String   @default("") @map("batch_no")
+  sampleQty   Decimal  @map("sample_qty") @db.Decimal(18, 6)
+  result      String   // PASSED, REJECTED
+  capaNote    String?  @map("capa_note")
+  inspectedBy String   @map("inspected_by") @db.Uuid
+  inspectedAt DateTime @default(now()) @map("inspected_at") @db.Timestamptz(6)
+
+  @@map("qc_inspections")
+  @@schema("app")
+}
+
+model PackingContainer {
+  id           String  @id @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  parentId     String? @map("parent_id") @db.Uuid
+  containerType String @map("container_type") // CARTON, PALLET
+  serialNo     String  @map("serial_no")
+  salesOrderId String? @map("sales_order_id") @db.Uuid
+  labelFormat  String  @default("ZPL") @map("label_format") // PDF, ZPL
+  reprintCount Int     @default(0) @map("reprint_count")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, serialNo])
+  @@map("packing_containers")
+  @@schema("app")
+}
+
+model DispatchShipment {
+  id             String    @id @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  companyId      String    @map("company_id") @db.Uuid
+  salesOrderId   String    @map("sales_order_id") @db.Uuid
+  documentNumber String    @map("document_number")
+  stage          String    @default("PICKED") // PICKED, PACKED, QC_PASSED, GATE_PASS, DISPATCHED, DELIVERED, FAILED_RESCHEDULED
+  ewayBillNo     String?   @map("eway_bill_no")
+  podReference   String?   @map("pod_reference")
+  dispatchedAt   DateTime? @map("dispatched_at") @db.Timestamptz(6)
+  deliveredAt    DateTime? @map("delivered_at") @db.Timestamptz(6)
+  createdBy      String    @map("created_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@map("dispatch_shipments")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 9 — R3 GOVERNANCE: AUDITOR WORKSPACE, SSO & MOBILE SYNC TOMBSTONES
+// ============================================================================
+
+model AuditEngagement {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  periodCode  String   @map("period_code")
+  title       String
+  scopeModule String   @map("scope_module")
+  status      String   @default("PLANNED") // PLANNED, IN_PROGRESS, SIGNED_OFF
+  auditorId   String   @map("auditor_id") @db.Uuid
+  signedOffAt DateTime? @map("signed_off_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  findings AuditFinding[]
+
+  @@unique([tenantId, id])
+  @@map("audit_engagements")
+  @@schema("app")
+}
+
+model AuditFinding {
+  id           String  @id @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  engagementId String  @map("engagement_id") @db.Uuid
+  severity     String  // S1, S2, S3, S4
+  title        String
+  rootCause    String  @map("root_cause")
+  capaAction   String  @map("capa_action")
+  mgmtResponse String? @map("mgmt_response")
+  status       String  @default("OPEN") // OPEN, REMEDIATED, CLOSED
+
+  engagement AuditEngagement @relation(fields: [tenantId, engagementId], references: [tenantId, id], onDelete: Cascade)
+
+  @@map("audit_findings")
+  @@schema("app")
+}
+
+model SsoProviderConfig {
+  id          String  @id @db.Uuid
+  tenantId    String  @map("tenant_id") @db.Uuid
+  protocol    String  // OIDC, SAML
+  issuerUrl   String  @map("issuer_url")
+  clientId    String  @map("client_id")
+  isEnabled   Boolean @default(false) @map("is_enabled")
+
+  @@unique([tenantId, protocol])
+  @@map("sso_provider_configs")
+  @@schema("app")
+}
+
+model SyncTombstone {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  deletedAt  DateTime @default(now()) @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([tenantId, entityType, deletedAt])
+  @@map("sync_tombstones")
+  @@schema("app")
+}
+
+model Party {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  code        String
+  name        String
+  partyType   String   @map("party_type") // VENDOR, CUSTOMER, BOTH
+  currency    String   @default("INR") @db.Char(3)
+  creditLimit Decimal? @map("credit_limit") @db.Decimal(19, 4)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String   @map("created_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy String   @map("updated_by") @db.Uuid
+  version   Int      @default(1)
+
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("parties")
+  @@schema("app")
+}
+
+model Item {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  sku         String
+  name        String
+  uomCode     String   @map("uom_code")
+  isStockItem Boolean  @default(true) @map("is_stock_item")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String   @map("created_by") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String   @map("updated_by") @db.Uuid
+  version     Int      @default(1)
+
+  purchaseOrderLines PurchaseOrderLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, sku])
+  @@map("items")
+  @@schema("app")
+}
+
+model PurchaseOrder {
+  id              String         @id @db.Uuid
+  tenantId        String         @map("tenant_id") @db.Uuid
+  companyId       String         @map("company_id") @db.Uuid
+  branchId        String         @map("branch_id") @db.Uuid
+  vendorId        String         @map("vendor_id") @db.Uuid
+  configVersionId String         @map("config_version_id") @db.Uuid
+  draftNumber     String         @map("draft_number")
+  documentNumber  String?        @map("document_number")
+  status          DocumentStatus @default(DRAFT)
+  orderDate       DateTime       @map("order_date") @db.Timestamptz(6)
+  expectedDate    DateTime?      @map("expected_date") @db.Timestamptz(6)
+  currencyCode    String         @default("INR") @map("currency_code") @db.Char(3)
+  subtotalAmount  Decimal        @default(0) @map("subtotal_amount") @db.Decimal(19, 4)
+  taxAmount       Decimal        @default(0) @map("tax_amount") @db.Decimal(19, 4)
+  totalAmount     Decimal        @default(0) @map("total_amount") @db.Decimal(19, 4)
+  notes           String?
+  postedAt        DateTime?      @map("posted_at") @db.Timestamptz(6)
+  postedBy        String?        @map("posted_by") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String         @map("created_by") @db.Uuid
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy       String         @map("updated_by") @db.Uuid
+  version         Int            @default(1)
+
+  company Company             @relation(fields: [tenantId, companyId], references: [tenantId, id])
+  branch  Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  vendor  Party               @relation(fields: [tenantId, vendorId], references: [tenantId, id])
+  lines   PurchaseOrderLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, documentNumber])
+  @@index([tenantId, status, createdAt])
+  @@map("purchase_orders")
+  @@schema("app")
+}
+
+model PurchaseOrderLine {
+  id              String  @id @db.Uuid
+  tenantId        String  @map("tenant_id") @db.Uuid
+  purchaseOrderId String  @map("purchase_order_id") @db.Uuid
+  lineNo          Int     @map("line_no")
+  itemId          String  @map("item_id") @db.Uuid
+  description     String
+  uomCode         String  @map("uom_code")
+  quantity        Decimal @db.Decimal(18, 6)
+  unitPrice       Decimal @map("unit_price") @db.Decimal(19, 4)
+  lineTotal       Decimal @map("line_total") @db.Decimal(19, 4)
+  currencyCode    String  @default("INR") @map("currency_code") @db.Char(3)
+
+  purchaseOrder PurchaseOrder @relation(fields: [tenantId, purchaseOrderId], references: [tenantId, id], onDelete: Cascade)
+  item          Item          @relation(fields: [tenantId, itemId], references: [tenantId, id])
+
+  @@unique([tenantId, purchaseOrderId, lineNo])
+  @@index([tenantId, itemId])
+  @@map("purchase_order_lines")
+  @@schema("app")
+}
+
+model JournalEntry {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  periodId       String   @map("period_id") @db.Uuid
+  journalNumber  String   @map("journal_number")
+  sourceDocType  String   @map("source_doc_type")
+  sourceDocId    String   @map("source_doc_id") @db.Uuid
+  postingDate    DateTime @map("posting_date") @db.Timestamptz(6)
+  description    String
+  reversalOfId   String?  @map("reversal_of_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String   @map("created_by") @db.Uuid
+
+  period AccountingPeriod @relation(fields: [tenantId, periodId], references: [tenantId, id])
+  lines  JournalLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, journalNumber])
+  @@index([tenantId, sourceDocType, sourceDocId])
+  @@map("journal_entries")
+  @@schema("app")
+}
+
+model JournalLine {
+  id             String  @id @db.Uuid
+  tenantId       String  @map("tenant_id") @db.Uuid
+  journalEntryId String  @map("journal_entry_id") @db.Uuid
+  lineNo         Int     @map("line_no")
+  accountId      String  @map("account_id") @db.Uuid
+  currencyCode   String  @default("INR") @map("currency_code") @db.Char(3)
+  debit          Decimal @default(0) @db.Decimal(19, 4)
+  credit         Decimal @default(0) @db.Decimal(19, 4)
+  fxRate         Decimal @default(1) @map("fx_rate") @db.Decimal(18, 8)
+  debitBase      Decimal @default(0) @map("debit_base") @db.Decimal(19, 4)
+  creditBase     Decimal @default(0) @map("credit_base") @db.Decimal(19, 4)
+
+  journalEntry JournalEntry @relation(fields: [tenantId, journalEntryId], references: [tenantId, id])
+  account      Account      @relation(fields: [tenantId, accountId], references: [tenantId, id])
+
+  @@unique([tenantId, journalEntryId, lineNo])
+  @@index([tenantId, accountId])
+  @@map("journal_lines")
+  @@schema("app")
+}
+
+model ApprovalInstance {
+  id           String         @id @db.Uuid
+  tenantId     String         @map("tenant_id") @db.Uuid
+  documentType String         @map("document_type")
+  documentId   String         @map("document_id") @db.Uuid
+  status       DocumentStatus @default(SUBMITTED)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String         @map("created_by") @db.Uuid
+
+  steps ApprovalStep[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, documentType, documentId])
+  @@map("approval_instances")
+  @@schema("app")
+}
+
+model ApprovalStep {
+  id                 String             @id @db.Uuid
+  tenantId           String             @map("tenant_id") @db.Uuid
+  approvalInstanceId String             @map("approval_instance_id") @db.Uuid
+  stepOrder          Int                @map("step_order")
+  requiredPermission String             @map("required_permission")
+  status             ApprovalStepStatus @default(PENDING)
+  decidedBy          String?            @map("decided_by") @db.Uuid
+  decidedAt          DateTime?          @map("decided_at") @db.Timestamptz(6)
+  comment            String?
+
+  approvalInstance ApprovalInstance @relation(fields: [tenantId, approvalInstanceId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, approvalInstanceId, stepOrder])
+  @@map("approval_steps")
+  @@schema("app")
+}
+
+model OutboxEvent {
+  id            String    @id @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  eventType     String    @map("event_type")
+  aggregateType String    @map("aggregate_type")
+  aggregateId   String    @map("aggregate_id") @db.Uuid
+  actorId       String    @map("actor_id") @db.Uuid
+  correlationId String    @map("correlation_id")
+  payloadJson   Json      @map("payload_json")
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([processedAt, createdAt])
+  @@index([tenantId, aggregateType, aggregateId])
+  @@map("outbox_events")
+  @@schema("app")
+}
+
+model IdempotencyKey {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  endpoint     String
+  key          String
+  requestHash  String   @map("request_hash")
+  statusCode   Int      @map("status_code")
+  responseJson Json     @map("response_json")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, endpoint, key])
+  @@map("idempotency_keys")
+  @@schema("app")
+}
+
+// ============================================================================
+// AUDIT SCHEMA (APPEND-ONLY + HASH CHAIN)
+// ============================================================================
+
+model AuditEvent {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  actorId       String   @map("actor_id") @db.Uuid
+  action        String
+  entityType    String   @map("entity_type")
+  entityId      String   @map("entity_id") @db.Uuid
+  beforeJson    Json?    @map("before_json")
+  afterJson     Json?    @map("after_json")
+  reason        String?
+  ipAddress     String?  @map("ip_address")
+  deviceId      String?  @map("device_id")
+  correlationId String   @map("correlation_id")
+  prevHash      String   @map("prev_hash")
+  rowHash       String   @map("row_hash")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantId, entityType, entityId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("audit_events")
+  @@schema("audit")
+}
+
+model RestrictedReadLog {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  actorId        String   @map("actor_id") @db.Uuid
+  entityType     String   @map("entity_type")
+  entityId       String   @map("entity_id") @db.Uuid
+  fieldsAccessed String[] @map("fields_accessed")
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantId, createdAt])
+  @@map("restricted_read_logs")
+  @@schema("audit")
+}
+
+model DocumentLink {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  sourceType String   @map("source_type")
+  sourceId   String   @map("source_id") @db.Uuid
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id") @db.Uuid
+  linkType   String   @map("link_type")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, sourceType, sourceId, targetType, targetId, linkType])
+  @@index([tenantId, sourceType, sourceId])
+  @@index([tenantId, targetType, targetId])
+  @@map("document_links")
+  @@schema("audit")
+}
