@@ -13,6 +13,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:isolation": "pnpm --filter @custom-erp/api test:isolation",
+    "test:pg": "pnpm --filter @custom-erp/api test:pg",
     "db:generate": "pnpm --filter @custom-erp/db generate",
     "db:push": "pnpm --filter @custom-erp/db db:push",
     "db:apply-rls": "pnpm --filter @custom-erp/db apply-rls",

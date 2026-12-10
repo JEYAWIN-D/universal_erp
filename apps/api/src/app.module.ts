@@ -1,4 +1,4 @@
-import { Controller, Get, MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
+import { Controller, Get, MiddlewareConsumer, Module, NestModule, RequestMethod, UnauthorizedException } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { PrismaClient, newUuidV7 } from '@custom-erp/db';
 import { AuthService } from './modules/iam/auth.service.js';
@@ -16,6 +16,8 @@ import { SetupService } from './modules/org/setup.service.js';
 import { SetupController } from './modules/org/setup.controller.js';
 import { OrgMasterService } from './modules/org/org-master.service.js';
 import { OrgMasterController } from './modules/org/org-master.controller.js';
+import { PartyMasterService } from './modules/org/party-master.service.js';
+import { PartyMasterController } from './modules/org/party-master.controller.js';
 import { FinanceRepository } from './modules/finance/finance.repository.js';
 import { FinanceService } from './modules/finance/finance.service.js';
 import { FinanceController } from './modules/finance/finance.controller.js';
@@ -37,6 +39,31 @@ import { EInvoiceWebhookService } from './modules/integrations/einvoice-webhook.
 import { IntegrationsController } from './modules/integrations/integrations.controller.js';
 import { GovernanceService } from './modules/governance/governance.service.js';
 import { GovernanceController } from './modules/governance/governance.controller.js';
+import { AuthController } from './modules/iam/auth.controller.js';
+import { WorkflowController } from './modules/workflow/workflow.controller.js';
+import { AuditController } from './modules/audit/audit.controller.js';
+import { CustomFieldsService } from './modules/config/custom-fields.service.js';
+import { ConfigController } from './modules/config/config.controller.js';
+import { FilesService } from './modules/files/files.service.js';
+import { FilesController } from './modules/files/files.controller.js';
+import { RfqPaymentService } from './modules/procurement/rfq-payment.service.js';
+import { RfqPaymentController } from './modules/procurement/rfq-payment.controller.js';
+import { CrmService } from './modules/sales/crm.service.js';
+import { CrmController } from './modules/sales/crm.controller.js';
+import { FinanceExtendedService } from './modules/finance/finance-extended.service.js';
+import { FinanceExtendedController } from './modules/finance/finance-extended.controller.js';
+import { NotificationsController } from './modules/notifications/notifications.controller.js';
+import { LeavePerformanceService } from './modules/hrms/leave-performance.service.js';
+import { LeavePerformanceController } from './modules/hrms/leave-performance.controller.js';
+import { ExpenseService } from './modules/finance/expense.service.js';
+import { ExpenseController } from './modules/finance/expense.controller.js';
+import { ProjectsService } from './modules/projects/projects.service.js';
+import { ProjectsController } from './modules/projects/projects.controller.js';
+import { MaintenanceDocsService } from './modules/operations/maintenance-docs.service.js';
+import { MaintenanceDocsController } from './modules/operations/maintenance-docs.controller.js';
+import { SearchService } from './modules/reporting/search.service.js';
+import { SearchController } from './modules/reporting/search.controller.js';
+import { UsersController } from './modules/iam/users.controller.js';
 
 @Controller()
 export class HealthController {
@@ -67,6 +94,22 @@ export class HealthController {
     ReportingController,
     IntegrationsController,
     GovernanceController,
+    AuthController,
+    WorkflowController,
+    AuditController,
+    ConfigController,
+    FilesController,
+    RfqPaymentController,
+    CrmController,
+    FinanceExtendedController,
+    NotificationsController,
+    LeavePerformanceController,
+    ExpenseController,
+    ProjectsController,
+    MaintenanceDocsController,
+    SearchController,
+    UsersController,
+    PartyMasterController,
   ],
   providers: [
     {
@@ -96,6 +139,17 @@ export class HealthController {
     NotificationService,
     EInvoiceWebhookService,
     GovernanceService,
+    CustomFieldsService,
+    FilesService,
+    RfqPaymentService,
+    CrmService,
+    FinanceExtendedService,
+    LeavePerformanceService,
+    ExpenseService,
+    ProjectsService,
+    MaintenanceDocsService,
+    SearchService,
+    PartyMasterService,
   ],
 })
 export class AppModule implements NestModule {
@@ -115,9 +169,22 @@ export class AppModule implements NestModule {
     // JWT authentication middleware on /api/v1/*
     consumer
       .apply(async (req: Request & { actor?: unknown }, _res: Response, next: NextFunction) => {
+        const url = req.originalUrl.split('?')[0] ?? '';
+        if (
+          url === '/api/v1/auth/login' ||
+          url === '/api/v1/auth/refresh' ||
+          url === '/api/v1/platform/login'
+        ) {
+          return next();
+        }
         const authHeader = req.headers.authorization;
         if (!authHeader?.startsWith('Bearer ')) {
-          return next(new Error('Missing Bearer token'));
+          return next(
+            new UnauthorizedException({
+              code: 'MISSING_BEARER_TOKEN',
+              detail: 'Authorization Bearer token is required.',
+            }),
+          );
         }
         try {
           req.actor = await this.authService.verifyAccessToken(authHeader.slice(7));
@@ -126,7 +193,13 @@ export class AppModule implements NestModule {
           next(err);
         }
       })
-      .exclude({ path: 'health', method: RequestMethod.GET }, { path: 'ready', method: RequestMethod.GET })
+      .exclude(
+        { path: 'health', method: RequestMethod.GET },
+        { path: 'ready', method: RequestMethod.GET },
+        { path: 'api/v1/auth/login', method: RequestMethod.POST },
+        { path: 'api/v1/auth/refresh', method: RequestMethod.POST },
+        { path: 'api/v1/platform/login', method: RequestMethod.POST },
+      )
       .forRoutes('api/v1/*');
   }
 }

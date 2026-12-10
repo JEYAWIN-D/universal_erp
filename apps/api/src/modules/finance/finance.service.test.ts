@@ -122,11 +122,15 @@ describe('FinanceService (Double-Entry, Period Locks, Reversal, Trial Balance)',
     );
     expect(je.journalNumber).toBe('JV-2627-00001');
 
-    // 3. Trial balance reconciles
+    // 3. Trial balance & Financial Statements reconcile
     const tb1 = await service.getTrialBalance(accountant, 'comp-1');
     expect(tb1.totals.isBalanced).toBe(true);
     expect(tb1.totals.debitTotal).toBe('2500.0000');
     expect(tb1.totals.creditTotal).toBe('2500.0000');
+
+    const stmts = await service.getFinancialStatements(accountant, 'comp-1');
+    expect(stmts.profitAndLoss.netProfit).toBe('-2500.0000');
+    expect(stmts.balanceSheet.isBalanced).toBe(true);
 
     // 4. Reverse journal nets accounts to 0.0000 and remains balanced
     await service.reverseJournal(accountant, je.id, 'Entered against wrong estate', 'corr-3');

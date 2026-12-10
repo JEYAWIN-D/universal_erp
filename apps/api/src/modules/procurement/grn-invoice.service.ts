@@ -257,4 +257,27 @@ export class GrnInvoiceService {
       return invoice;
     });
   }
+
+  async listGoodsReceipts(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'procurement.orders.purchase_order.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.goodsReceipt.findMany({
+        where: { tenantId: actor.tenantId },
+        include: { lines: true },
+        orderBy: { receiptDate: 'desc' },
+        take: 100,
+      }),
+    );
+  }
+
+  async listVendorInvoices(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'procurement.orders.purchase_order.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.vendorInvoice.findMany({
+        where: { tenantId: actor.tenantId },
+        orderBy: { invoiceDate: 'desc' },
+        take: 100,
+      }),
+    );
+  }
 }

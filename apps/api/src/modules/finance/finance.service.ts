@@ -285,4 +285,53 @@ export class FinanceService {
       };
     });
   }
+
+  /**
+   * Derives Profit & Loss and Balance Sheet strictly from immutable journal_lines (Part 7).
+   */
+  async getFinancialStatements(actor: AuthenticatedActor, companyId: string) {
+    const tb = await this.getTrialBalance(actor, companyId);
+
+    let totalIncome = new Decimal(0);
+    let totalExpense = new Decimal(0);
+    let totalAssets = new Decimal(0);
+    let totalLiabilities = new Decimal(0);
+    let totalEquity = new Decimal(0);
+
+    for (const r of tb.rows) {
+      const debit = new Decimal(r.debitTotal);
+      const credit = new Decimal(r.creditTotal);
+      if (r.accountType === 'INCOME') {
+        totalIncome = totalIncome.plus(credit.minus(debit));
+      } else if (r.accountType === 'EXPENSE') {
+        totalExpense = totalExpense.plus(debit.minus(credit));
+      } else if (r.accountType === 'ASSET') {
+        totalAssets = totalAssets.plus(debit.minus(credit));
+      } else if (r.accountType === 'LIABILITY') {
+        totalLiabilities = totalLiabilities.plus(credit.minus(debit));
+      } else if (r.accountType === 'EQUITY') {
+        totalEquity = totalEquity.plus(credit.minus(debit));
+      }
+    }
+
+    const netProfit = totalIncome.minus(totalExpense);
+    const totalLiabilitiesAndEquity = totalLiabilities.plus(totalEquity).plus(netProfit);
+
+    return {
+      companyId,
+      profitAndLoss: {
+        totalIncome: totalIncome.toFixed(4),
+        totalExpense: totalExpense.toFixed(4),
+        netProfit: netProfit.toFixed(4),
+      },
+      balanceSheet: {
+        totalAssets: totalAssets.toFixed(4),
+        totalLiabilities: totalLiabilities.toFixed(4),
+        totalEquity: totalEquity.toFixed(4),
+        currentYearNetProfit: netProfit.toFixed(4),
+        totalLiabilitiesAndEquity: totalLiabilitiesAndEquity.toFixed(4),
+        isBalanced: totalAssets.eq(totalLiabilitiesAndEquity),
+      },
+    };
+  }
 }

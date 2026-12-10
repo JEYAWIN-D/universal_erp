@@ -6,8 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "dev": "tsx watch src/main.ts",
-    "start": "node dist/main.js"
+    "dev": "tsc -p tsconfig.json && node --env-file=.env --watch dist/main.js",
+    "start": "node --env-file=.env dist/main.js"
   },
   "dependencies": {
     "@custom-erp/db": "workspace:*",

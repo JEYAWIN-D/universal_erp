@@ -21,6 +21,15 @@ interface AuthenticatedRequest extends Request {
 export class SalesController {
   constructor(private readonly sales: SalesService) {}
 
+  @Get('orders')
+  async listOrders(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.sales.listSalesOrders(req.actor),
+      meta: { requestId },
+    };
+  }
+
   @Post('orders')
   async createOrder(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const parsed = createSalesOrderSchema.safeParse(body);
@@ -80,5 +89,35 @@ export class SalesController {
       data: await this.sales.createCreditNote(req.actor, parsed.data, requestId),
       meta: { requestId },
     };
+  }
+
+  @Get('returns')
+  async listReturns(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.sales.listSalesReturns(req.actor), meta: { requestId } };
+  }
+
+  @Post('returns')
+  async createReturn(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { companyId: string; salesInvoiceId: string; customerId: string; warehouseId: string; totalAmount: string; reason: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.sales.createSalesReturn(req.actor, body, requestId), meta: { requestId } };
+  }
+
+  @Get('debit-notes')
+  async listDebitNotes(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.sales.listCustomerDebitNotes(req.actor), meta: { requestId } };
+  }
+
+  @Post('debit-notes')
+  async createDebitNote(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { companyId: string; partyId: string; sourceDocId?: string; amount: string; reason: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.sales.createCustomerDebitNote(req.actor, body, requestId), meta: { requestId } };
   }
 }

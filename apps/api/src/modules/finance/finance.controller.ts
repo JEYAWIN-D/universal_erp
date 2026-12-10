@@ -113,4 +113,19 @@ export class FinanceController {
       meta: { requestId },
     };
   }
+
+  @Get('reports/statements')
+  async getStatements(
+    @Req() req: AuthenticatedRequest,
+    @Query('companyId') companyId: string,
+  ) {
+    if (!companyId) {
+      throw new DomainValidationException('companyId query parameter is required.');
+    }
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.finance.getFinancialStatements(req.actor, companyId),
+      meta: { requestId },
+    };
+  }
 }

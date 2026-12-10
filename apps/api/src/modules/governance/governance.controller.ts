@@ -14,6 +14,12 @@ interface AuthenticatedRequest extends Request {
 export class GovernanceController {
   constructor(private readonly governance: GovernanceService) {}
 
+  @Get('governance/engagements')
+  async listEngagements(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.governance.listEngagements(req.actor), meta: { requestId } };
+  }
+
   @Post('governance/engagements')
   async createEngagement(
     @Req() req: AuthenticatedRequest,

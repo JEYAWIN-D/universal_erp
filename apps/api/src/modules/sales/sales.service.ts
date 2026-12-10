@@ -364,6 +364,18 @@ export class SalesService {
     });
   }
 
+  async listSalesOrders(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'sales.orders.sales_order.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.salesOrder.findMany({
+        where: { tenantId: actor.tenantId },
+        include: { lines: true },
+        orderBy: { orderDate: 'desc' },
+        take: 100,
+      }),
+    );
+  }
+
   async listSalesInvoices(actor: AuthenticatedActor) {
     this.policy.assertCan({ actor, permission: 'sales.invoices.sales_invoice.read' });
     return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
@@ -373,5 +385,136 @@ export class SalesService {
         take: 100,
       }),
     );
+  }
+
+  async listSalesReturns(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'sales.invoices.sales_invoice.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.salesReturn.findMany({ where: { tenantId: actor.tenantId }, orderBy: { returnDate: 'desc' }, take: 100 }),
+    );
+  }
+
+  async createSalesReturn(
+    actor: AuthenticatedActor,
+    input: { companyId: string; salesInvoiceId: string; customerId: string; warehouseId: string; totalAmount: string; reason: string },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'sales.credit_notes.credit_note.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const fy = await tx.fiscalYear.findFirst({
+        where: { tenantId: actor.tenantId, companyId: input.companyId },
+        orderBy: { startsAt: 'desc' },
+      });
+      const docNo = fy
+        ? await this.numberSeries.allocateNext(tx, {
+            tenantId: actor.tenantId,
+            companyId: input.companyId,
+            documentType: 'SALES_RETURN',
+            fiscalYearId: fy.id,
+          })
+        : `SRET-${Date.now()}`;
+
+      const ret = await tx.salesReturn.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          companyId: input.companyId,
+          salesInvoiceId: input.salesInvoiceId,
+          customerId: input.customerId,
+          warehouseId: input.warehouseId,
+          documentNumber: docNo,
+          returnDate: new Date(),
+          totalAmount: input.totalAmount,
+          reason: input.reason,
+          status: 'POSTED',
+          createdBy: actor.userId,
+        },
+      });
+
+      await this.audit.linkDocuments(tx, {
+        tenantId: actor.tenantId,
+        sourceType: 'SALES_INVOICE',
+        sourceId: input.salesInvoiceId,
+        targetType: 'SALES_RETURN',
+        targetId: ret.id,
+        linkType: 'RETURNED_BY',
+      });
+
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'SALES_RETURN_POSTED',
+        entityType: 'SALES_RETURN',
+        entityId: ret.id,
+        afterJson: { documentNumber: docNo, totalAmount: input.totalAmount },
+        reason: input.reason,
+        correlationId,
+      });
+
+      return ret;
+    });
+  }
+
+  async listCustomerDebitNotes(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'sales.invoices.sales_invoice.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.debitNote.findMany({
+        where: { tenantId: actor.tenantId, noteType: 'CUSTOMER_DEBIT' },
+        orderBy: { noteDate: 'desc' },
+        take: 100,
+      }),
+    );
+  }
+
+  async createCustomerDebitNote(
+    actor: AuthenticatedActor,
+    input: { companyId: string; partyId: string; sourceDocId?: string; amount: string; reason: string },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'sales.credit_notes.credit_note.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const fy = await tx.fiscalYear.findFirst({
+        where: { tenantId: actor.tenantId, companyId: input.companyId },
+        orderBy: { startsAt: 'desc' },
+      });
+      const docNo = fy
+        ? await this.numberSeries.allocateNext(tx, {
+            tenantId: actor.tenantId,
+            companyId: input.companyId,
+            documentType: 'CUSTOMER_DEBIT_NOTE',
+            fiscalYearId: fy.id,
+          })
+        : `CDN-${Date.now()}`;
+
+      const dn = await tx.debitNote.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          companyId: input.companyId,
+          partyId: input.partyId,
+          noteType: 'CUSTOMER_DEBIT',
+          sourceDocId: input.sourceDocId ?? null,
+          documentNumber: docNo,
+          noteDate: new Date(),
+          amount: input.amount,
+          reason: input.reason,
+          status: 'POSTED',
+          createdBy: actor.userId,
+        },
+      });
+
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'CUSTOMER_DEBIT_NOTE_POSTED',
+        entityType: 'DEBIT_NOTE',
+        entityId: dn.id,
+        afterJson: { documentNumber: docNo, amount: input.amount },
+        reason: input.reason,
+        correlationId,
+      });
+
+      return dn;
+    });
   }
 }

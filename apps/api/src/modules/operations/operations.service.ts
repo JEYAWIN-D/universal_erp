@@ -421,4 +421,112 @@ export class OperationsService {
       return updated;
     });
   }
+
+  async listSummary(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'dispatch.shipments.shipment.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const [productionOrders, containers, shipments, boms, qcInspections] = await Promise.all([
+        tx.productionOrder.findMany({ where: { tenantId: actor.tenantId }, orderBy: { createdAt: 'desc' }, take: 25 }),
+        tx.packingContainer.findMany({ where: { tenantId: actor.tenantId }, take: 25 }),
+        tx.dispatchShipment.findMany({ where: { tenantId: actor.tenantId }, take: 25 }),
+        tx.bomVersion.findMany({ where: { tenantId: actor.tenantId }, take: 50 }),
+        tx.qcInspection.findMany({ where: { tenantId: actor.tenantId }, orderBy: { id: 'desc' }, take: 25 }),
+      ]);
+      return { productionOrders, containers, shipments, boms, qcInspections };
+    });
+  }
+
+  async createBomVersion(
+    actor: AuthenticatedActor,
+    input: { finishedItemId: string; versionCode: string },
+  ) {
+    this.policy.assertCan({ actor, permission: 'production.orders.production_order.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.bomVersion.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          finishedItemId: input.finishedItemId,
+          versionCode: input.versionCode.trim().toUpperCase(),
+          effectiveFrom: new Date(),
+          isActive: true,
+        },
+      }),
+    );
+  }
+
+  async listWorkCentres(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'production.orders.production_order.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.workCentre.findMany({ where: { tenantId: actor.tenantId }, include: { machines: true }, orderBy: { code: 'asc' } }),
+    );
+  }
+
+  async createWorkCentre(actor: AuthenticatedActor, input: { companyId: string; code: string; name: string; hourlyRate?: string }) {
+    this.policy.assertCan({ actor, permission: 'production.orders.production_order.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.workCentre.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          companyId: input.companyId,
+          code: input.code.trim().toUpperCase(),
+          name: input.name.trim(),
+          hourlyRate: input.hourlyRate ?? '0',
+          isActive: true,
+        },
+      }),
+    );
+  }
+
+  async listMachines(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'production.orders.production_order.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.machine.findMany({ where: { tenantId: actor.tenantId }, orderBy: { code: 'asc' } }),
+    );
+  }
+
+  async createMachine(actor: AuthenticatedActor, input: { workCentreId: string; code: string; name: string }) {
+    this.policy.assertCan({ actor, permission: 'production.orders.production_order.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.machine.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          workCentreId: input.workCentreId,
+          code: input.code.trim().toUpperCase(),
+          name: input.name.trim(),
+          status: 'ACTIVE',
+        },
+      }),
+    );
+  }
+
+  async listRoutings(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'production.orders.production_order.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.productionRouting.findMany({ where: { tenantId: actor.tenantId }, orderBy: [{ bomVersionId: 'asc' }, { seqNo: 'asc' }] }),
+    );
+  }
+
+  async createRouting(
+    actor: AuthenticatedActor,
+    input: { bomVersionId: string; seqNo: number; operationName: string; workCentreId: string; setupMinutes?: number; runMinutesPerUnit?: string },
+  ) {
+    this.policy.assertCan({ actor, permission: 'production.orders.production_order.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.productionRouting.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          bomVersionId: input.bomVersionId,
+          seqNo: input.seqNo,
+          operationName: input.operationName.trim(),
+          workCentreId: input.workCentreId,
+          setupMinutes: input.setupMinutes ?? 0,
+          runMinutesPerUnit: input.runMinutesPerUnit ?? '1',
+        },
+      }),
+    );
+  }
 }

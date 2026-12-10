@@ -348,4 +348,185 @@ export class PayrollService {
       }),
     );
   }
+
+  async listEmployees(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'hrms.payroll.payroll_run.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const [employees, categories] = await Promise.all([
+        tx.employee.findMany({
+          where: { tenantId: actor.tenantId },
+          select: {
+            id: true,
+            companyId: true,
+            categoryId: true,
+            empCode: true,
+            fullName: true,
+            currencyCode: true,
+            isActive: true,
+          },
+          orderBy: { empCode: 'asc' },
+          take: 200,
+        }),
+        tx.employeeCategory.findMany({
+          where: { tenantId: actor.tenantId },
+          orderBy: { code: 'asc' },
+        }),
+      ]);
+      return { employees, categories };
+    });
+  }
+
+  async createEmployee(
+    actor: AuthenticatedActor,
+    input: { companyId: string; categoryId: string; empCode: string; fullName: string; currencyCode?: string },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'hrms.payroll.payroll_run.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const emp = await tx.employee.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          companyId: input.companyId,
+          categoryId: input.categoryId,
+          empCode: input.empCode.trim().toUpperCase(),
+          fullName: input.fullName.trim(),
+          currencyCode: input.currencyCode ?? 'INR',
+          isActive: true,
+        },
+        select: {
+          id: true,
+          companyId: true,
+          categoryId: true,
+          empCode: true,
+          fullName: true,
+          currencyCode: true,
+          isActive: true,
+        },
+      });
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'EMPLOYEE_REGISTERED',
+        entityType: 'EMPLOYEE',
+        entityId: emp.id,
+        afterJson: { empCode: emp.empCode, fullName: emp.fullName },
+        correlationId,
+      });
+      return emp;
+    });
+  }
+
+  async listAttendance(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'hrms.payroll.payroll_run.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.attendanceLog.findMany({
+        where: { tenantId: actor.tenantId },
+        orderBy: { workDate: 'desc' },
+        take: 100,
+      }),
+    );
+  }
+
+  async recordAttendance(
+    actor: AuthenticatedActor,
+    input: { employeeId: string; workDate: string; status: string; hoursWorked?: string; overtimeHours?: string },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'hrms.payroll.payroll_run.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const log = await tx.attendanceLog.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          employeeId: input.employeeId,
+          workDate: new Date(input.workDate),
+          status: input.status,
+          hoursWorked: input.hoursWorked ?? '8.00',
+          overtimeHours: input.overtimeHours ?? '0.00',
+        },
+      });
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'ATTENDANCE_RECORDED',
+        entityType: 'ATTENDANCE_LOG',
+        entityId: log.id,
+        afterJson: { employeeId: log.employeeId, status: log.status },
+        correlationId,
+      });
+      return log;
+    });
+  }
+
+  async listRunPayslips(actor: AuthenticatedActor, runId: string) {
+    this.policy.assertCan({ actor, permission: 'hrms.payroll.payroll_run.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const items = await tx.payrollItem.findMany({
+        where: { tenantId: actor.tenantId, payrollRunId: runId },
+      });
+      const employees = await tx.employee.findMany({
+        where: { tenantId: actor.tenantId, id: { in: items.map((i) => i.employeeId) } },
+        select: { id: true, empCode: true, fullName: true },
+      });
+      const empMap = new Map(employees.map((e) => [e.id, e]));
+      return items.map((i) => ({
+        ...i,
+        empCode: empMap.get(i.employeeId)?.empCode ?? i.employeeId,
+        fullName: empMap.get(i.employeeId)?.fullName ?? 'Employee',
+      }));
+    });
+  }
+
+  async listPaySchemes(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'hrms.payroll.payroll_run.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.payScheme.findMany({ where: { tenantId: actor.tenantId }, orderBy: { code: 'asc' } }),
+    );
+  }
+
+  async createPayScheme(
+    actor: AuthenticatedActor,
+    input: {
+      categoryId: string;
+      code: string;
+      name: string;
+      payBasis: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'HOURLY' | 'PIECE_RATE' | 'CONTRACT';
+      baseRate: string;
+      earningsFormula: string;
+      overtimeFormula?: string;
+    },
+  ) {
+    this.policy.assertCan({ actor, permission: 'hrms.payroll.payroll_run.create' });
+    // Validate formula before persisting
+    evaluateSafeFormula(input.earningsFormula, {
+      base_rate: input.baseRate,
+      days_worked: '1',
+      hours_worked: '8',
+      overtime_hours: '0',
+      approved_qty: '1',
+    });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.payScheme.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          categoryId: input.categoryId,
+          code: input.code.trim().toUpperCase(),
+          name: input.name.trim(),
+          payBasis: input.payBasis,
+          effectiveFrom: new Date(),
+          baseRate: input.baseRate,
+          earningsFormula: input.earningsFormula,
+          overtimeFormula: input.overtimeFormula ?? 'overtime_hours * (base_rate / 8) * 1.5',
+        },
+      }),
+    );
+  }
+
+  previewFormula(actor: AuthenticatedActor, formula: string, vars: Record<string, string>) {
+    this.policy.assertCan({ actor, permission: 'hrms.payroll.payroll_run.read' });
+    const result = evaluateSafeFormula(formula, vars);
+    return { formula, result };
+  }
 }

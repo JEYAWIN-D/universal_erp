@@ -146,6 +146,16 @@ export class InventoryService {
     );
   }
 
+  async listWarehouses(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.balance.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.warehouse.findMany({
+        where: { tenantId: actor.tenantId },
+        orderBy: { code: 'asc' },
+      }),
+    );
+  }
+
   async transferStock(
     actor: AuthenticatedActor,
     input: StockTransferInput,
@@ -228,6 +238,139 @@ export class InventoryService {
         ledgerTotal: ledgerTotal.toFixed(6),
         reconciled: balanceTotal.eq(ledgerTotal),
       };
+    });
+  }
+
+  async adjustStock(
+    actor: AuthenticatedActor,
+    input: { warehouseId: string; itemId: string; batchNo?: string; qtyDelta: string; unitCost?: string; reason: string },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.transfer.create' });
+    if (!input.reason || input.reason.trim().length < 3) {
+      throw new DomainValidationException('Adjustment reason is required.');
+    }
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const adjId = newUuidV7();
+      const entry = await this.recordMovement(tx, {
+        tenantId: actor.tenantId,
+        warehouseId: input.warehouseId,
+        itemId: input.itemId,
+        batchNo: input.batchNo ?? '',
+        stockStatus: 'AVAILABLE',
+        qtyDelta: input.qtyDelta,
+        unitCost: input.unitCost ?? '0',
+        sourceDocType: 'STOCK_ADJUSTMENT',
+        sourceDocId: adjId,
+        actorId: actor.userId,
+      });
+
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'STOCK_ADJUSTED',
+        entityType: 'STOCK_LEDGER_ENTRY',
+        entityId: entry.id,
+        afterJson: { warehouseId: input.warehouseId, itemId: input.itemId, qtyDelta: input.qtyDelta },
+        reason: input.reason,
+        correlationId,
+      });
+
+      return entry;
+    });
+  }
+
+  async listBins(actor: AuthenticatedActor, warehouseId?: string) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.balance.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.warehouseBin.findMany({
+        where: { tenantId: actor.tenantId, ...(warehouseId ? { warehouseId } : {}) },
+        orderBy: [{ zoneCode: 'asc' }, { binCode: 'asc' }],
+        take: 200,
+      }),
+    );
+  }
+
+  async createBin(
+    actor: AuthenticatedActor,
+    input: { warehouseId: string; zoneCode: string; aisleCode?: string; rackCode?: string; binCode: string },
+  ) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.transfer.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.warehouseBin.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          warehouseId: input.warehouseId,
+          zoneCode: input.zoneCode.trim().toUpperCase(),
+          aisleCode: input.aisleCode?.trim().toUpperCase() || null,
+          rackCode: input.rackCode?.trim().toUpperCase() || null,
+          binCode: input.binCode.trim().toUpperCase(),
+          isActive: true,
+        },
+      }),
+    );
+  }
+
+  async listPickLists(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.balance.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.wmsPickList.findMany({ where: { tenantId: actor.tenantId }, orderBy: { createdAt: 'desc' }, take: 100 }),
+    );
+  }
+
+  async createPickList(
+    actor: AuthenticatedActor,
+    input: { warehouseId: string; salesOrderId: string },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.transfer.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const docNo = `PICK-${Date.now().toString().slice(-6)}`;
+      const pick = await tx.wmsPickList.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          warehouseId: input.warehouseId,
+          salesOrderId: input.salesOrderId,
+          documentNumber: docNo,
+          status: 'PENDING',
+          createdBy: actor.userId,
+        },
+      });
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'WMS_PICKLIST_CREATED',
+        entityType: 'WMS_PICK_LIST',
+        entityId: pick.id,
+        afterJson: { documentNumber: docNo, salesOrderId: input.salesOrderId },
+        correlationId,
+      });
+      return pick;
+    });
+  }
+
+  async completePickList(actor: AuthenticatedActor, id: string, correlationId: string) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.transfer.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const existing = await tx.wmsPickList.findFirst({ where: { tenantId: actor.tenantId, id } });
+      if (!existing) throw new NotFoundException({ code: 'PICKLIST_NOT_FOUND', detail: 'Pick list not found.' });
+      const updated = await tx.wmsPickList.update({
+        where: { id },
+        data: { status: 'PICKED', pickedAt: new Date() },
+      });
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'WMS_PICKLIST_COMPLETED',
+        entityType: 'WMS_PICK_LIST',
+        entityId: id,
+        beforeJson: { status: existing.status },
+        afterJson: { status: 'PICKED' },
+        correlationId,
+      });
+      return updated;
     });
   }
 }

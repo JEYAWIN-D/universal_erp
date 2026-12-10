@@ -53,6 +53,75 @@ export class HrmsController {
     };
   }
 
+  @Get('payroll-runs/:id/payslips')
+  async listPayslips(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.payroll.listRunPayslips(req.actor, id), meta: { requestId } };
+  }
+
+  @Get('employees')
+  async listEmployees(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.payroll.listEmployees(req.actor), meta: { requestId } };
+  }
+
+  @Post('employees')
+  async createEmployee(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { companyId: string; categoryId: string; empCode: string; fullName: string; currencyCode?: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.payroll.createEmployee(req.actor, body, requestId), meta: { requestId } };
+  }
+
+  @Get('attendance')
+  async listAttendance(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.payroll.listAttendance(req.actor), meta: { requestId } };
+  }
+
+  @Post('attendance')
+  async recordAttendance(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { employeeId: string; workDate: string; status: string; hoursWorked?: string; overtimeHours?: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.payroll.recordAttendance(req.actor, body, requestId), meta: { requestId } };
+  }
+
+  @Get('pay-schemes')
+  async listPaySchemes(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.payroll.listPaySchemes(req.actor), meta: { requestId } };
+  }
+
+  @Post('pay-schemes')
+  async createPayScheme(
+    @Req() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      categoryId: string;
+      code: string;
+      name: string;
+      payBasis: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'HOURLY' | 'PIECE_RATE' | 'CONTRACT';
+      baseRate: string;
+      earningsFormula: string;
+      overtimeFormula?: string;
+    },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.payroll.createPayScheme(req.actor, body), meta: { requestId } };
+  }
+
+  @Post('formula-preview')
+  async previewFormula(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { formula: string; vars: Record<string, string> },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: this.payroll.previewFormula(req.actor, body.formula, body.vars), meta: { requestId } };
+  }
+
   @Get('employees/:id/restricted')
   async getRestrictedEmployee(
     @Req() req: AuthenticatedRequest,

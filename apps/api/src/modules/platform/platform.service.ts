@@ -5,6 +5,7 @@ import type {
   CreateBreakGlassInput,
   CreateConfigVersionInput,
   CreateTenantInput,
+  UpdateTenantInput,
 } from '@custom-erp/validation';
 import {
   DomainConflictException,
@@ -74,6 +75,31 @@ export class PlatformService {
           id: tenantId,
           slug: input.slug,
           name: input.name,
+          clientCode: input.clientCode ?? `CLT-${input.slug.slice(0, 6).toUpperCase()}`,
+          displayName: input.displayName ?? input.name,
+          industry: input.industry ?? null,
+          businessType: input.businessType ?? null,
+          registrationNo: input.registrationNo ?? null,
+          taxRegistrationNo: input.taxRegistrationNo ?? null,
+          website: input.website ?? null,
+          logoUrl: input.logoUrl ?? null,
+          description: input.description ?? null,
+          primaryContactName: input.primaryContactName ?? null,
+          contactDesignation: input.contactDesignation ?? null,
+          phone: input.phone ?? null,
+          altPhone: input.altPhone ?? null,
+          email: input.email || null,
+          altEmail: input.altEmail || null,
+          state: input.state ?? null,
+          district: input.district ?? null,
+          city: input.city ?? null,
+          addressLine1: input.addressLine1 ?? null,
+          addressLine2: input.addressLine2 ?? null,
+          postalCode: input.postalCode ?? null,
+          financialYear: input.financialYear ?? 'APR-MAR',
+          language: input.language ?? 'en',
+          dateFormat: input.dateFormat ?? 'DD/MM/YYYY',
+          numberFormat: input.numberFormat ?? 'EN_IN',
           primaryCountry: input.primaryCountry,
           defaultCurrency: input.defaultCurrency,
           timezone: input.timezone,
@@ -268,6 +294,108 @@ export class PlatformService {
     return this.prisma.breakGlassGrant.update({
       where: { id: grant.id },
       data: { revokedAt: new Date() },
+    });
+  }
+
+  async setTenantStatus(
+    actor: AuthenticatedActor,
+    tenantId: string,
+    status: 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'OFFBOARDING',
+  ) {
+    this.assertPlatformActor(actor, 'platform.tenants.tenant.create');
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    if (!tenant) {
+      throw new NotFoundException({ code: 'TENANT_NOT_FOUND', detail: 'Tenant not found.' });
+    }
+    return this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: { status },
+    });
+  }
+
+  async diffConfigVersions(
+    actor: AuthenticatedActor,
+    tenantId: string,
+    fromId: string,
+    toId: string,
+  ) {
+    this.assertPlatformActor(actor, 'platform.tenants.tenant.read');
+    const [fromVer, toVer] = await Promise.all([
+      this.prisma.configVersion.findFirst({ where: { id: fromId, tenantId } }),
+      this.prisma.configVersion.findFirst({ where: { id: toId, tenantId } }),
+    ]);
+    if (!fromVer || !toVer) {
+      throw new NotFoundException({ code: 'CONFIG_VERSION_NOT_FOUND', detail: 'One or both configuration versions were not found.' });
+    }
+
+    const fromMods = new Set<string>(((fromVer.payloadJson as { enabledModules?: string[] })?.enabledModules) ?? []);
+    const toMods = new Set<string>(((toVer.payloadJson as { enabledModules?: string[] })?.enabledModules) ?? []);
+
+    return {
+      fromVersionNo: fromVer.versionNo,
+      toVersionNo: toVer.versionNo,
+      addedModules: Array.from(toMods).filter((m) => !fromMods.has(m)),
+      removedModules: Array.from(fromMods).filter((m) => !toMods.has(m)),
+    };
+  }
+
+  async getTenantDetails(actor: AuthenticatedActor, tenantId: string) {
+    this.assertPlatformActor(actor, 'platform.tenants.tenant.read');
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      include: {
+        subscriptions: { orderBy: { startsAt: 'desc' } },
+        configVersions: { orderBy: { versionNo: 'desc' } },
+        breakGlassGrants: { orderBy: { createdAt: 'desc' }, take: 10 },
+        usageMeters: true,
+      },
+    });
+    if (!tenant) {
+      throw new NotFoundException({ code: 'TENANT_NOT_FOUND', detail: 'Client tenant was not found.' });
+    }
+    return tenant;
+  }
+
+  async updateTenant(actor: AuthenticatedActor, tenantId: string, input: UpdateTenantInput) {
+    this.assertPlatformActor(actor, 'platform.tenants.tenant.create');
+    const existing = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    if (!existing) {
+      throw new NotFoundException({ code: 'TENANT_NOT_FOUND', detail: 'Client tenant was not found.' });
+    }
+
+    return this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.clientCode !== undefined ? { clientCode: input.clientCode } : {}),
+        ...(input.displayName !== undefined ? { displayName: input.displayName } : {}),
+        ...(input.industry !== undefined ? { industry: input.industry } : {}),
+        ...(input.businessType !== undefined ? { businessType: input.businessType } : {}),
+        ...(input.registrationNo !== undefined ? { registrationNo: input.registrationNo } : {}),
+        ...(input.taxRegistrationNo !== undefined ? { taxRegistrationNo: input.taxRegistrationNo } : {}),
+        ...(input.website !== undefined ? { website: input.website } : {}),
+        ...(input.logoUrl !== undefined ? { logoUrl: input.logoUrl } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.primaryContactName !== undefined ? { primaryContactName: input.primaryContactName } : {}),
+        ...(input.contactDesignation !== undefined ? { contactDesignation: input.contactDesignation } : {}),
+        ...(input.phone !== undefined ? { phone: input.phone } : {}),
+        ...(input.altPhone !== undefined ? { altPhone: input.altPhone } : {}),
+        ...(input.email !== undefined ? { email: input.email || null } : {}),
+        ...(input.altEmail !== undefined ? { altEmail: input.altEmail || null } : {}),
+        ...(input.primaryCountry !== undefined ? { primaryCountry: input.primaryCountry } : {}),
+        ...(input.state !== undefined ? { state: input.state } : {}),
+        ...(input.district !== undefined ? { district: input.district } : {}),
+        ...(input.city !== undefined ? { city: input.city } : {}),
+        ...(input.addressLine1 !== undefined ? { addressLine1: input.addressLine1 } : {}),
+        ...(input.addressLine2 !== undefined ? { addressLine2: input.addressLine2 } : {}),
+        ...(input.postalCode !== undefined ? { postalCode: input.postalCode } : {}),
+        ...(input.defaultCurrency !== undefined ? { defaultCurrency: input.defaultCurrency } : {}),
+        ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+        ...(input.financialYear !== undefined ? { financialYear: input.financialYear } : {}),
+        ...(input.language !== undefined ? { language: input.language } : {}),
+        ...(input.dateFormat !== undefined ? { dateFormat: input.dateFormat } : {}),
+        ...(input.numberFormat !== undefined ? { numberFormat: input.numberFormat } : {}),
+      },
     });
   }
 }

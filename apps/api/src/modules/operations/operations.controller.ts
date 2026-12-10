@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import type { AuthenticatedActor } from '@custom-erp/shared-types';
@@ -22,6 +22,21 @@ interface AuthenticatedRequest extends Request {
 @Controller('api/v1/operations')
 export class OperationsController {
   constructor(private readonly ops: OperationsService) {}
+
+  @Get('summary')
+  async listSummary(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ops.listSummary(req.actor), meta: { requestId } };
+  }
+
+  @Post('boms')
+  async createBom(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { finishedItemId: string; versionCode: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ops.createBomVersion(req.actor, body), meta: { requestId } };
+  }
 
   @Post('production-orders')
   async createProductionOrder(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
@@ -96,5 +111,50 @@ export class OperationsController {
       ),
       meta: { requestId },
     };
+  }
+
+  @Get('work-centres')
+  async listWorkCentres(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ops.listWorkCentres(req.actor), meta: { requestId } };
+  }
+
+  @Post('work-centres')
+  async createWorkCentre(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { companyId: string; code: string; name: string; hourlyRate?: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ops.createWorkCentre(req.actor, body), meta: { requestId } };
+  }
+
+  @Get('machines')
+  async listMachines(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ops.listMachines(req.actor), meta: { requestId } };
+  }
+
+  @Post('machines')
+  async createMachine(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { workCentreId: string; code: string; name: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ops.createMachine(req.actor, body), meta: { requestId } };
+  }
+
+  @Get('routings')
+  async listRoutings(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ops.listRoutings(req.actor), meta: { requestId } };
+  }
+
+  @Post('routings')
+  async createRouting(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { bomVersionId: string; seqNo: number; operationName: string; workCentreId: string; setupMinutes?: number; runMinutesPerUnit?: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ops.createRouting(req.actor, body), meta: { requestId } };
   }
 }

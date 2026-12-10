@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import type { AuthenticatedActor } from '@custom-erp/shared-types';
@@ -16,6 +16,15 @@ interface AuthenticatedRequest extends Request {
 export class GrnInvoiceController {
   constructor(private readonly grnInvoice: GrnInvoiceService) {}
 
+  @Get('goods-receipts')
+  async listGrns(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.grnInvoice.listGoodsReceipts(req.actor),
+      meta: { requestId },
+    };
+  }
+
   @Post('goods-receipts')
   async createGrn(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const parsed = createGrnSchema.safeParse(body);
@@ -25,6 +34,15 @@ export class GrnInvoiceController {
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     return {
       data: await this.grnInvoice.createGrn(req.actor, parsed.data, requestId),
+      meta: { requestId },
+    };
+  }
+
+  @Get('vendor-invoices')
+  async listVendorInvoices(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.grnInvoice.listVendorInvoices(req.actor),
       meta: { requestId },
     };
   }

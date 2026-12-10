@@ -83,12 +83,41 @@ export const createTenantSchema = z.object({
     .max(48)
     .regex(/^[a-z0-9-]+$/, 'Slug must contain lowercase letters, numbers, and hyphens only'),
   name: z.string().min(2).max(160),
+  clientCode: z.string().max(32).optional(),
+  displayName: z.string().max(160).optional(),
+  industry: z.string().max(80).optional(),
+  businessType: z.string().max(80).optional(),
+  registrationNo: z.string().max(80).optional(),
+  taxRegistrationNo: z.string().max(80).optional(),
+  website: z.string().max(255).optional(),
+  logoUrl: z.string().max(500).optional(),
+  description: z.string().max(1000).optional(),
+  primaryContactName: z.string().max(120).optional(),
+  contactDesignation: z.string().max(80).optional(),
+  phone: z.string().max(40).optional(),
+  altPhone: z.string().max(40).optional(),
+  email: z.string().email().optional().or(z.literal('')),
+  altEmail: z.string().email().optional().or(z.literal('')),
+  state: z.string().max(80).optional(),
+  district: z.string().max(80).optional(),
+  city: z.string().max(80).optional(),
+  addressLine1: z.string().max(240).optional(),
+  addressLine2: z.string().max(240).optional(),
+  postalCode: z.string().max(24).optional(),
+  financialYear: z.string().max(24).optional(),
+  language: z.string().max(16).optional(),
+  dateFormat: z.string().max(24).optional(),
+  numberFormat: z.string().max(24).optional(),
   primaryCountry: z.string().regex(/^[A-Z]{2}$/).default('IN'),
   defaultCurrency: z.string().regex(/^[A-Z]{3}$/).default('INR'),
   timezone: z.string().min(2).max(64).default('Asia/Kolkata'),
   planCode: z.enum(['STARTER', 'GROWTH', 'ENTERPRISE']).default('GROWTH'),
   enabledModules: z.array(erpModuleCodeSchema).min(1),
 });
+
+export const updateTenantSchema = createTenantSchema
+  .omit({ slug: true, enabledModules: true, planCode: true })
+  .partial();
 
 export const createConfigVersionSchema = z.object({
   effectiveFrom: z.string().datetime(),
@@ -121,6 +150,7 @@ export const setupWizardSchema = z.object({
 });
 
 export type CreateTenantInput = z.infer<typeof createTenantSchema>;
+export type UpdateTenantInput = z.infer<typeof updateTenantSchema>;
 export type CreateConfigVersionInput = z.infer<typeof createConfigVersionSchema>;
 export type CreateBreakGlassInput = z.infer<typeof createBreakGlassSchema>;
 export type SetupWizardInput = z.infer<typeof setupWizardSchema>;
@@ -326,4 +356,32 @@ export type CompleteProductionOrderInput = z.infer<typeof completeProductionOrde
 export type CreateQcInspectionInput = z.infer<typeof createQcInspectionSchema>;
 export type CreatePackingContainerInput = z.infer<typeof createPackingContainerSchema>;
 export type CreateDispatchInput = z.infer<typeof createDispatchSchema>;
+
+// ============================================================================
+// SLICE C — CUSTOM FIELDS, FILES & IMPORT BATCH SCHEMAS
+// ============================================================================
+
+export const createCustomFieldSchema = z.object({
+  entityType: z.string().min(2).max(64),
+  fieldKey: z.string().regex(/^[a-z][a-z0-9_]{1,48}$/, 'Must be lowercase snake_case'),
+  label: z.string().min(1).max(120),
+  fieldType: z.enum(['TEXT', 'NUMBER', 'DATE', 'BOOL', 'REF']),
+  isRequired: z.boolean().default(false),
+});
+
+export const fileUploadIntentSchema = z.object({
+  fileName: z.string().min(1).max(255),
+  mimeType: z.enum([
+    'application/pdf',
+    'image/png',
+    'image/jpeg',
+    'text/csv',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ]),
+  sizeBytes: z.number().int().min(1).max(25 * 1024 * 1024), // 25 MB max
+  sha256: z.string().regex(/^[0-9a-f]{64}$/, 'Must be a valid 64-char hex SHA-256 checksum'),
+});
+
+export type CreateCustomFieldInput = z.infer<typeof createCustomFieldSchema>;
+export type FileUploadIntentInput = z.infer<typeof fileUploadIntentSchema>;
 

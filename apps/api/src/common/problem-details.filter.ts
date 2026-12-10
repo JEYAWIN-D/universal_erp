@@ -62,6 +62,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         }
       }
       title = HttpStatus[status] ?? 'Request Error';
+    } else {
+      console.error('[UnhandledException]', traceId, exception);
     }
 
     const problem: ProblemDetails = {

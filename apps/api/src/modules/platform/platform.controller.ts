@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import type { AuthenticatedActor } from '@custom-erp/shared-types';
@@ -6,6 +6,7 @@ import {
   createBreakGlassSchema,
   createConfigVersionSchema,
   createTenantSchema,
+  updateTenantSchema,
 } from '@custom-erp/validation';
 import { DomainValidationException } from '../../common/problem-details.filter.js';
 import { PlatformService } from './platform.service.js';
@@ -38,6 +39,31 @@ export class PlatformController {
     }
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     const data = await this.platform.createTenant(req.actor, parsed.data);
+    return { data, meta: { requestId } };
+  }
+
+  @Get('tenants/:tenantId')
+  async getTenantDetails(@Req() req: AuthenticatedRequest, @Param('tenantId') tenantId: string) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    const data = await this.platform.getTenantDetails(req.actor, tenantId);
+    return { data, meta: { requestId } };
+  }
+
+  @Patch('tenants/:tenantId')
+  async updateTenant(
+    @Req() req: AuthenticatedRequest,
+    @Param('tenantId') tenantId: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = updateTenantSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new DomainValidationException(
+        'Invalid tenant update input.',
+        parsed.error.issues.map((i) => ({ field: i.path.join('.'), code: 'INVALID_INPUT', message: i.message })),
+      );
+    }
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    const data = await this.platform.updateTenant(req.actor, tenantId, parsed.data);
     return { data, meta: { requestId } };
   }
 
@@ -104,6 +130,29 @@ export class PlatformController {
   ) {
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     const data = await this.platform.revokeBreakGlass(req.actor, tenantId, grantId);
+    return { data, meta: { requestId } };
+  }
+
+  @Post('tenants/:tenantId/status')
+  async setTenantStatus(
+    @Req() req: AuthenticatedRequest,
+    @Param('tenantId') tenantId: string,
+    @Body() body: { status: 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'OFFBOARDING' },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    const data = await this.platform.setTenantStatus(req.actor, tenantId, body.status);
+    return { data, meta: { requestId } };
+  }
+
+  @Get('tenants/:tenantId/config-versions/diff')
+  async diffConfigVersions(
+    @Req() req: AuthenticatedRequest,
+    @Param('tenantId') tenantId: string,
+    @Query('fromId') fromId: string,
+    @Query('toId') toId: string,
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    const data = await this.platform.diffConfigVersions(req.actor, tenantId, fromId, toId);
     return { data, meta: { requestId } };
   }
 }

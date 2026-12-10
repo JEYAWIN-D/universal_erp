@@ -188,4 +188,16 @@ export class GovernanceService {
       };
     });
   }
+
+  async listEngagements(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'governance.auditor.engagement.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.auditEngagement.findMany({
+        where: { tenantId: actor.tenantId },
+        include: { findings: true },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      }),
+    );
+  }
 }

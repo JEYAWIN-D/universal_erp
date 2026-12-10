@@ -1,9 +1,43 @@
-import React, { useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { LayoutDashboard, ShoppingCart, Inbox, Menu, SlidersHorizontal, ShieldCheck, Wand2, Landmark, Warehouse, Receipt, Users, Factory } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  Inbox,
+  Menu,
+  SlidersHorizontal,
+  ShieldCheck,
+  Wand2,
+  Landmark,
+  Warehouse,
+  Receipt,
+  Users,
+  Factory,
+  Search,
+  LogOut,
+  Plus,
+  BarChart3,
+  Bell,
+  Briefcase,
+  UserCog,
+  Building2,
+  UserCheck,
+  Truck,
+  Star,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  X,
+  Sun,
+  Moon,
+} from 'lucide-react';
+import { PageHeader } from '@custom-erp/ui';
 import { useUiStore } from './store/ui.store.js';
+import { apiFetch, ApiClientError } from './lib/api.js';
+import { LoginScreen, type LoginSuccessPayload } from './features/auth/LoginScreen.js';
+import { DashboardWorkspace } from './features/dashboard/DashboardWorkspace.js';
 import { PurchaseOrderWorkspace } from './features/procurement/PurchaseOrderWorkspace.js';
+import { ApprovalInbox } from './features/approvals/ApprovalInbox.js';
 import { FounderPanel } from './features/platform/FounderPanel.js';
 import { SetupWizard } from './features/setup/SetupWizard.js';
 import { FinanceWorkspace } from './features/finance/FinanceWorkspace.js';
@@ -12,195 +46,702 @@ import { SalesWorkspace } from './features/sales/SalesWorkspace.js';
 import { HrmsWorkspace } from './features/hrms/HrmsWorkspace.js';
 import { OperationsWorkspace } from './features/operations/OperationsWorkspace.js';
 import { AuditorWorkspace } from './features/governance/AuditorWorkspace.js';
+import { ReportsWorkspace } from './features/reporting/ReportsWorkspace.js';
+import { WorkspaceModulesG1 } from './features/workspace-g1/WorkspaceModulesG1.js';
+import { UsersAndRolesWorkspace } from './features/iam/UsersAndRolesWorkspace.js';
+import { PartyMasterWorkspace } from './features/masters/PartyMasterWorkspace.js';
+import { OrgMastersWorkspace } from './features/masters/OrgMastersWorkspace.js';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => {
+        if (error instanceof ApiClientError && (error.problem.status === 401 || error.problem.status === 403)) {
+          return false;
+        }
+        return failureCount < 2;
+      },
+    },
+  },
+});
 
-export function App() {
-  const { t } = useTranslation();
-  const { sidebarCollapsed, density, toggleSidebar, setDensity } = useUiStore();
-  const [token] = useState<string>(() => localStorage.getItem('erp_access_token') ?? '');
-  const [activeView, setActiveView] = useState<'po' | 'sales' | 'inventory' | 'finance' | 'hrms' | 'operations' | 'auditor' | 'setup' | 'founder'>('po');
+export type ViewKey =
+  | 'dashboard'
+  | 'po'
+  | 'vendors'
+  | 'approvals'
+  | 'sales'
+  | 'customers'
+  | 'buyers'
+  | 'inventory'
+  | 'finance'
+  | 'hrms'
+  | 'operations'
+  | 'auditor'
+  | 'reports'
+  | 'g1'
+  | 'users'
+  | 'orgMasters'
+  | 'setup'
+  | 'founder';
+
+interface NavItem {
+  key: ViewKey;
+  label: string;
+  group: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const TENANT_NAV_ITEMS: NavItem[] = [
+  { key: 'dashboard', label: 'Executive Dashboard', group: 'Core', icon: LayoutDashboard },
+  { key: 'approvals', label: 'Approvals Inbox', group: 'Core', icon: Inbox },
+  { key: 'sales', label: 'Sales, Billing & CRM', group: 'Sales & CRM', icon: Receipt },
+  { key: 'customers', label: 'Customers Master', group: 'Sales & CRM', icon: Building2 },
+  { key: 'buyers', label: 'Buyers Master', group: 'Sales & CRM', icon: UserCheck },
+  { key: 'po', label: 'Procurement & POs', group: 'Procurement', icon: ShoppingCart },
+  { key: 'vendors', label: 'Vendors Master', group: 'Procurement', icon: Truck },
+  { key: 'inventory', label: 'Inventory & Warehouse', group: 'Supply Chain', icon: Warehouse },
+  { key: 'operations', label: 'Production, QC & Dispatch', group: 'Supply Chain', icon: Factory },
+  { key: 'g1', label: 'Projects, Expenses & Docs', group: 'Supply Chain', icon: Briefcase },
+  { key: 'finance', label: 'Finance & Accounting', group: 'Finance & HR', icon: Landmark },
+  { key: 'hrms', label: 'HRMS & Payroll', group: 'Finance & HR', icon: Users },
+  { key: 'reports', label: 'Reports & BI', group: 'Governance & Admin', icon: BarChart3 },
+  { key: 'auditor', label: 'Audit & Compliance', group: 'Governance & Admin', icon: ShieldCheck },
+  { key: 'users', label: 'Users & RBAC', group: 'Governance & Admin', icon: UserCog },
+  { key: 'orgMasters', label: 'Org & Item Masters', group: 'Governance & Admin', icon: Building2 },
+  { key: 'setup', label: 'Setup Wizard', group: 'Governance & Admin', icon: Wand2 },
+];
+
+const NAV_GROUPS = ['Core', 'Sales & CRM', 'Procurement', 'Supply Chain', 'Finance & HR', 'Governance & Admin'];
+
+function AuthenticatedShell({
+  session,
+  onLogout,
+}: {
+  session: LoginSuccessPayload;
+  onLogout: () => void;
+}) {
+  const {
+    sidebarCollapsed,
+    density,
+    theme,
+    activeCompanyId,
+    activeBranchId,
+    favorites,
+    recentViews,
+    toggleSidebar,
+    setDensity,
+    toggleTheme,
+    setActiveCompanyId,
+    setActiveBranchId,
+    toggleFavorite,
+    recordRecentView,
+  } = useUiStore();
+
+  const [activeView, setActiveView] = useState<ViewKey>(
+    session.mode === 'platform' ? 'founder' : 'dashboard',
+  );
+  const [navSearch, setNavSearch] = useState('');
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
+  const [quickCreateOpen, setQuickCreateOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  function navigateTo(view: ViewKey) {
+    setActiveView(view);
+    if (session.mode === 'tenant') {
+      recordRecentView(view);
+    }
+    setCmdOpen(false);
+    setQuickCreateOpen(false);
+  }
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      }
+      if (e.key === 'Escape') {
+        setCmdOpen(false);
+        setQuickCreateOpen(false);
+        setNotifOpen(false);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const companiesQuery = useQuery({
+    queryKey: ['org-companies'],
+    queryFn: () =>
+      apiFetch<Array<{ id: string; code: string; name: string; branches: Array<{ id: string; code: string; name: string }> }>>(
+        '/api/v1/org/companies',
+        { token: session.accessToken },
+      ),
+    enabled: session.mode === 'tenant',
+  });
+
+  const inboxQuery = useQuery({
+    queryKey: ['approvals-inbox-count'],
+    queryFn: () => apiFetch<unknown[]>('/api/v1/approvals/inbox', { token: session.accessToken }),
+    enabled: session.mode === 'tenant',
+  });
+
+  const notifQuery = useQuery({
+    queryKey: ['notifications-list'],
+    queryFn: () =>
+      apiFetch<Array<{ id: string; title: string; body: string; createdAt: string; readAt: string | null }>>(
+        '/api/v1/notifications',
+        { token: session.accessToken },
+      ),
+    enabled: session.mode === 'tenant' && notifOpen,
+  });
+
+  const searchQuery = useQuery({
+    queryKey: ['global-search', cmdQuery],
+    queryFn: () =>
+      apiFetch<Array<{ module: string; entityType: string; id: string; label: string }>>(
+        `/api/v1/search?q=${encodeURIComponent(cmdQuery)}`,
+        { token: session.accessToken },
+      ),
+    enabled: session.mode === 'tenant' && cmdOpen && cmdQuery.trim().length >= 2,
+  });
+
+  const companies = companiesQuery.data?.data ?? [];
+  const selectedCompany = companies.find((c) => c.id === activeCompanyId) ?? companies[0] ?? null;
+  const branches = selectedCompany?.branches ?? [];
+  const selectedBranch = branches.find((b) => b.id === activeBranchId) ?? branches[0] ?? null;
+  const inboxCount = inboxQuery.data?.data?.length ?? 0;
+
+  const filteredNavItems = useMemo(() => {
+    const q = navSearch.trim().toLowerCase();
+    return q ? TENANT_NAV_ITEMS.filter((i) => i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q)) : TENANT_NAV_ITEMS;
+  }, [navSearch]);
+
+  const activeNavMeta = TENANT_NAV_ITEMS.find((i) => i.key === activeView);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <div className="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-        <aside
-          className={`border-r border-slate-200 bg-white transition-all ${
-            sidebarCollapsed ? 'w-16' : 'w-60'
-          }`}
-          aria-label="Main navigation"
-        >
-          <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
-            {!sidebarCollapsed && (
-              <span className="text-sm font-bold tracking-tight text-[#1F4E9D]">
-                {t('appName')}
+    <div className={`flex min-h-screen ${theme === 'dark' ? 'bg-slate-900 text-slate-100' : 'bg-[#F8FAFC] text-[#0F172A]'}`}>
+      <aside
+        className={`flex shrink-0 flex-col border-r border-slate-200 bg-white transition-all ${
+          sidebarCollapsed ? 'w-16' : 'w-64'
+        }`}
+        aria-label="Main navigation"
+      >
+        <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3.5">
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-2">
+              <div
+                className={`flex h-7 w-7 items-center justify-center rounded-[6px] text-xs font-bold text-white ${
+                  session.mode === 'platform' ? 'bg-[#6D28D9]' : 'bg-[#1F4E9D]'
+                }`}
+              >
+                UE
+              </div>
+              <span className="text-sm font-bold tracking-tight text-slate-900">
+                {session.mode === 'platform' ? 'Founder Platform' : 'Universal ERP'}
               </span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label="Toggle sidebar"
+            className="rounded p-1.5 text-slate-600 hover:bg-slate-100"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        </div>
+
+        {session.mode === 'tenant' && !sidebarCollapsed && (
+          <div className="border-b border-slate-100 p-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <input
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                placeholder="Filter modules..."
+                aria-label="Filter navigation modules"
+                className="w-full rounded-[6px] border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1F4E9D] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+
+        <nav className="flex-1 space-y-3 overflow-y-auto p-2">
+          {session.mode === 'platform' ? (
+            <NavBtn
+              icon={ShieldCheck}
+              label="Founder Control Panel"
+              active={activeView === 'founder'}
+              collapsed={sidebarCollapsed}
+              isFavorite={false}
+              onToggleFavorite={() => {}}
+              onClick={() => navigateTo('founder')}
+            />
+          ) : (
+            <>
+              {!sidebarCollapsed && favorites.length > 0 && !navSearch && (
+                <div className="space-y-0.5">
+                  <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Favorites
+                  </div>
+                  {TENANT_NAV_ITEMS.filter((i) => favorites.includes(i.key)).map((item) => (
+                    <NavBtn
+                      key={`fav-${item.key}`}
+                      icon={item.icon}
+                      label={item.label}
+                      active={activeView === item.key}
+                      collapsed={false}
+                      isFavorite
+                      onToggleFavorite={() => toggleFavorite(item.key)}
+                      onClick={() => navigateTo(item.key)}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {!sidebarCollapsed && recentViews.length > 0 && !navSearch && (
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    <span>Recent</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1 px-1.5">
+                    {recentViews.slice(0, 3).map((vk) => {
+                      const meta = TENANT_NAV_ITEMS.find((i) => i.key === vk);
+                      if (!meta) return null;
+                      return (
+                        <button
+                          key={`recent-${vk}`}
+                          type="button"
+                          onClick={() => navigateTo(meta.key)}
+                          className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-200"
+                        >
+                          {meta.label.split(' ')[0]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {NAV_GROUPS.map((group) => {
+                const items = filteredNavItems.filter((i) => i.group === group);
+                if (items.length === 0) return null;
+                const isGroupCollapsed = collapsedGroups.includes(group) && !navSearch;
+                return (
+                  <div key={group} className="space-y-0.5">
+                    {!sidebarCollapsed && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCollapsedGroups((prev) =>
+                            prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group],
+                          )
+                        }
+                        className="flex w-full items-center justify-between px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-700"
+                      >
+                        <span>{group}</span>
+                        {isGroupCollapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      </button>
+                    )}
+                    {!isGroupCollapsed &&
+                      items.map((item) => (
+                        <NavBtn
+                          key={item.key}
+                          icon={item.icon}
+                          label={
+                            item.key === 'approvals' && inboxCount > 0
+                              ? `${item.label} (${inboxCount})`
+                              : item.label
+                          }
+                          active={activeView === item.key}
+                          collapsed={sidebarCollapsed}
+                          isFavorite={favorites.includes(item.key)}
+                          onToggleFavorite={() => toggleFavorite(item.key)}
+                          onClick={() => navigateTo(item.key)}
+                        />
+                      ))}
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </nav>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 lg:px-6">
+          <div className="flex flex-wrap items-center gap-2">
+            {session.mode === 'tenant' && companies.length > 0 && (
+              <div className="hidden items-center gap-1.5 md:flex">
+                <select
+                  aria-label="Active Company"
+                  value={selectedCompany?.id ?? ''}
+                  onChange={(e) => setActiveCompanyId(e.target.value)}
+                  className="rounded-[6px] border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700"
+                >
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} — {c.name}
+                    </option>
+                  ))}
+                </select>
+                {branches.length > 0 && (
+                  <select
+                    aria-label="Active Branch"
+                    value={selectedBranch?.id ?? ''}
+                    onChange={(e) => setActiveBranchId(e.target.value)}
+                    className="rounded-[6px] border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              className="inline-flex items-center gap-2 rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Search or jump…</span>
+              <kbd className="rounded border border-slate-300 bg-white px-1 text-[10px]">Ctrl+K</kbd>
+            </button>
+
+            {session.mode === 'tenant' && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setQuickCreateOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#1F4E9D] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#183E7E]"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Quick Create</span>
+                </button>
+                {quickCreateOpen && (
+                  <div className="absolute left-0 top-9 z-30 w-48 rounded-[8px] border border-slate-200 bg-white py-1 shadow-lg">
+                    {(
+                      [
+                        ['customers', 'New Customer'],
+                        ['buyers', 'New Buyer'],
+                        ['vendors', 'New Vendor'],
+                        ['po', 'New Purchase Order'],
+                        ['sales', 'New Sales Order'],
+                        ['hrms', 'New Payroll Run'],
+                      ] as Array<[ViewKey, string]>
+                    ).map(([vk, label]) => (
+                      <button
+                        key={vk}
+                        type="button"
+                        onClick={() => navigateTo(vk)}
+                        className="block w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {session.mode === 'tenant' && (
+              <button
+                type="button"
+                aria-label="Notifications"
+                onClick={() => setNotifOpen((v) => !v)}
+                className="relative rounded-[6px] border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                {inboxCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
+                    {inboxCount}
+                  </span>
+                )}
+              </button>
             )}
             <button
               type="button"
-              onClick={toggleSidebar}
-              aria-label="Toggle sidebar"
-              className="rounded p-1.5 text-slate-600 hover:bg-slate-100"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="rounded-[6px] border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
             >
-              <Menu className="h-4 w-4" />
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-500" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDensity(density === 'comfortable' ? 'compact' : 'comfortable')}
+              className="hidden items-center gap-1.5 rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:inline-flex"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{density === 'comfortable' ? 'Comfortable' : 'Compact'}</span>
+            </button>
+            <span className="hidden text-xs text-slate-600 lg:inline">{session.actor.email}</span>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex items-center gap-1 rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
-          <nav className="space-y-1 p-2">
-            <a
-              href="#dashboard"
-              className="flex items-center gap-3 rounded-[6px] px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-            >
-              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>{t('nav.dashboard')}</span>}
-            </a>
-            <button
-              type="button"
-              onClick={() => setActiveView('po')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'po'
-                  ? 'bg-[#EBF1FA] font-medium text-[#1F4E9D]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>{t('nav.purchaseOrders')}</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('sales')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'sales'
-                  ? 'bg-[#EBF1FA] font-medium text-[#1F4E9D]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Receipt className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>Sales &amp; Billing</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('inventory')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'inventory'
-                  ? 'bg-[#EBF1FA] font-medium text-[#1F4E9D]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Warehouse className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>Inventory</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('finance')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'finance'
-                  ? 'bg-[#EBF1FA] font-medium text-[#1F4E9D]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Landmark className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>Finance &amp; Ledger</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('hrms')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'hrms'
-                  ? 'bg-[#EBF1FA] font-medium text-[#1F4E9D]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Users className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>HRMS &amp; Payroll</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('operations')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'operations'
-                  ? 'bg-[#EBF1FA] font-medium text-[#1F4E9D]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Factory className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>Production &amp; Dispatch</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('auditor')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'auditor'
-                  ? 'bg-[#EBF1FA] font-medium text-[#1F4E9D]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>Auditor Workspace</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('setup')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'setup'
-                  ? 'bg-[#EBF1FA] font-medium text-[#1F4E9D]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Wand2 className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>Setup Wizard</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('founder')}
-              className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-sm ${
-                activeView === 'founder'
-                  ? 'bg-violet-50 font-medium text-[#6D28D9]'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>Founder Panel</span>}
-            </button>
-            <a
-              href="#approvals"
-              className="flex items-center gap-3 rounded-[6px] px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-            >
-              <Inbox className="h-4 w-4" aria-hidden="true" />
-              {!sidebarCollapsed && <span>{t('nav.approvals')}</span>}
-            </a>
-          </nav>
-        </aside>
+        </header>
 
-        <div className="flex flex-1 flex-col">
-          <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-6">
-            <div className="text-sm text-slate-500">
-              Procurement / <span className="font-medium text-slate-900">Purchase Orders</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setDensity(density === 'comfortable' ? 'compact' : 'comfortable')}
-                className="inline-flex items-center gap-1.5 rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Density: {density === 'comfortable' ? 'Comfortable' : 'Compact'}</span>
-              </button>
-            </div>
-          </header>
+        <main className="flex-1 space-y-4 p-4 lg:p-6">
+          {activeView === 'customers' && (
+            <PageHeader
+              breadcrumbs={['Sales & CRM', 'Customers Master']}
+              title="Customer Management"
+              description="Manage customer profiles, contacts, multiple addresses, credit limits, documents, and ledgers."
+            />
+          )}
+          {activeView === 'buyers' && (
+            <PageHeader
+              breadcrumbs={['Sales & CRM', 'Buyers Master']}
+              title="Buyer Management"
+              description="Manage purchasing contacts and buyer organizations linked to Customer Masters."
+            />
+          )}
+          {activeView === 'vendors' && (
+            <PageHeader
+              breadcrumbs={['Procurement', 'Vendors Master']}
+              title="Vendor Management"
+              description="Manage supplier profiles, contacts, addresses, bank details, documents, and ledgers."
+            />
+          )}
 
-          <main className="flex-1 p-6">
-            {activeView === 'po' && <PurchaseOrderWorkspace token={token} />}
-            {activeView === 'sales' && <SalesWorkspace token={token} />}
-            {activeView === 'inventory' && <InventoryWorkspace token={token} />}
-            {activeView === 'finance' && <FinanceWorkspace token={token} />}
-            {activeView === 'hrms' && <HrmsWorkspace token={token} />}
-            {activeView === 'operations' && <OperationsWorkspace />}
-            {activeView === 'auditor' && <AuditorWorkspace />}
-            {activeView === 'setup' && <SetupWizard token={token} />}
-            {activeView === 'founder' && <FounderPanel token={token} />}
-          </main>
-        </div>
+          {activeView === 'dashboard' && <DashboardWorkspace token={session.accessToken} onNavigate={(v) => navigateTo(v)} />}
+          {activeView === 'po' && <PurchaseOrderWorkspace token={session.accessToken} />}
+          {activeView === 'vendors' && <PartyMasterWorkspace token={session.accessToken} mode="VENDOR" />}
+          {activeView === 'approvals' && <ApprovalInbox token={session.accessToken} />}
+          {activeView === 'sales' && <SalesWorkspace token={session.accessToken} />}
+          {activeView === 'customers' && <PartyMasterWorkspace token={session.accessToken} mode="CUSTOMER" />}
+          {activeView === 'buyers' && <PartyMasterWorkspace token={session.accessToken} mode="BUYER" />}
+          {activeView === 'inventory' && <InventoryWorkspace token={session.accessToken} />}
+          {activeView === 'finance' && <FinanceWorkspace token={session.accessToken} />}
+          {activeView === 'hrms' && <HrmsWorkspace token={session.accessToken} />}
+          {activeView === 'operations' && <OperationsWorkspace token={session.accessToken} />}
+          {activeView === 'auditor' && <AuditorWorkspace token={session.accessToken} />}
+          {activeView === 'reports' && <ReportsWorkspace token={session.accessToken} />}
+          {activeView === 'g1' && <WorkspaceModulesG1 token={session.accessToken} />}
+          {activeView === 'users' && <UsersAndRolesWorkspace token={session.accessToken} />}
+          {activeView === 'orgMasters' && <OrgMastersWorkspace token={session.accessToken} />}
+          {activeView === 'setup' && <SetupWizard token={session.accessToken} />}
+          {activeView === 'founder' && <FounderPanel token={session.accessToken} />}
+        </main>
       </div>
+
+      {notifOpen && (
+        <div className="fixed inset-y-0 right-0 z-40 w-80 border-l border-slate-200 bg-white p-4 shadow-xl">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h2 className="text-sm font-semibold text-slate-900">Notifications ({inboxCount} pending)</h2>
+            <button type="button" onClick={() => setNotifOpen(false)} aria-label="Close notifications" className="rounded p-1 hover:bg-slate-100">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="mt-3 space-y-2 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setNotifOpen(false);
+                navigateTo('approvals');
+              }}
+              className="w-full rounded-[6px] border border-blue-200 bg-blue-50 px-3 py-2 text-left font-medium text-[#1F4E9D] hover:bg-blue-100"
+            >
+              Open Approvals Inbox ({inboxCount} waiting)
+            </button>
+            {(notifQuery.data?.data ?? []).length === 0 ? (
+              <p className="py-4 text-center text-slate-500">No recent notifications.</p>
+            ) : (
+              (notifQuery.data?.data ?? []).map((n) => (
+                <div key={n.id} className="rounded-[6px] border border-slate-100 bg-slate-50 p-2.5">
+                  <div className="font-medium text-slate-900">{n.title}</div>
+                  <div className="mt-0.5 text-slate-600">{n.body}</div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {cmdOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 pt-24">
+          <div className="w-full max-w-lg rounded-[8px] border border-slate-200 bg-white shadow-xl">
+            <div className="border-b border-slate-200 p-3">
+              <input
+                autoFocus
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                placeholder="Search screens, POs, invoices, customers, vendors..."
+                className="w-full text-sm outline-none"
+              />
+            </div>
+            <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto p-1">
+              {(session.mode === 'platform'
+                ? [{ key: 'founder' as ViewKey, label: 'Founder Control Panel', group: 'Platform' }]
+                : TENANT_NAV_ITEMS
+              )
+                .filter((c) => c.label.toLowerCase().includes(cmdQuery.toLowerCase()))
+                .map((cmd) => (
+                  <li key={cmd.key}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigateTo(cmd.key);
+                        setCmdQuery('');
+                      }}
+                      className="flex w-full items-center justify-between rounded px-3 py-2 text-left text-sm hover:bg-slate-50"
+                    >
+                      <span>{cmd.label}</span>
+                      <span className="text-xs text-slate-400">{cmd.group}</span>
+                    </button>
+                  </li>
+                ))}
+              {(searchQuery.data?.data ?? []).map((hit) => (
+                <li key={`${hit.entityType}-${hit.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetView: ViewKey =
+                        hit.module === 'procurement'
+                          ? 'po'
+                          : hit.module === 'sales'
+                            ? 'sales'
+                            : hit.module === 'projects'
+                              ? 'g1'
+                              : 'dashboard';
+                      navigateTo(targetView);
+                      setCmdQuery('');
+                    }}
+                    className="flex w-full items-center justify-between rounded px-3 py-2 text-left text-sm hover:bg-blue-50"
+                  >
+                    <span className="font-medium text-slate-900">{hit.label}</span>
+                    <span className="text-xs uppercase text-[#1F4E9D]">{hit.entityType}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {activeNavMeta && (
+              <div className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-400">
+                Current: {activeNavMeta.group} / {activeNavMeta.label}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NavBtn({
+  icon: Icon,
+  label,
+  active,
+  collapsed,
+  isFavorite,
+  onToggleFavorite,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  active: boolean;
+  collapsed: boolean;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+  onClick: () => void;
+}) {
+  return (
+    <div
+      className={`group flex items-center rounded-[6px] ${
+        active ? 'bg-[#EBF1FA] text-[#1F4E9D]' : 'text-slate-700 hover:bg-slate-100'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex flex-1 items-center gap-2.5 px-2.5 py-1.5 text-left text-xs ${
+          active ? 'font-semibold' : 'font-medium'
+        }`}
+      >
+        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {!collapsed && <span className="truncate">{label}</span>}
+      </button>
+      {!collapsed && (
+        <button
+          type="button"
+          onClick={onToggleFavorite}
+          aria-label={isFavorite ? `Remove ${label} from favorites` : `Add ${label} to favorites`}
+          className={`mr-1.5 rounded p-1 ${
+            isFavorite ? 'text-amber-500' : 'text-slate-300 opacity-0 group-hover:opacity-100 hover:text-amber-500'
+          }`}
+        >
+          <Star className="h-3 w-3" fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function App() {
+  const [session, setSession] = useState<LoginSuccessPayload | null>(() => {
+    const raw = localStorage.getItem('erp_session');
+    return raw ? (JSON.parse(raw) as LoginSuccessPayload) : null;
+  });
+
+  useEffect(() => {
+    function onUpdated(ev: Event) {
+      const custom = ev as CustomEvent<LoginSuccessPayload>;
+      if (custom.detail) setSession(custom.detail);
+    }
+    function onExpired() {
+      queryClient.clear();
+      setSession(null);
+    }
+    window.addEventListener('erp-session-updated', onUpdated);
+    window.addEventListener('erp-session-expired', onExpired);
+    return () => {
+      window.removeEventListener('erp-session-updated', onUpdated);
+      window.removeEventListener('erp-session-expired', onExpired);
+    };
+  }, []);
+
+  function handleLoginSuccess(payload: LoginSuccessPayload) {
+    localStorage.setItem('erp_session', JSON.stringify(payload));
+    localStorage.setItem('erp_access_token', payload.accessToken);
+    setSession(payload);
+  }
+
+  async function handleLogout() {
+    if (session?.mode === 'tenant') {
+      try {
+        await apiFetch('/api/v1/auth/logout', { method: 'POST', token: session.accessToken });
+      } catch {
+        // ignore network errors on logout
+      }
+    }
+    localStorage.removeItem('erp_session');
+    localStorage.removeItem('erp_access_token');
+    setSession(null);
+  }
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      {session ? (
+        <AuthenticatedShell session={session} onLogout={handleLogout} />
+      ) : (
+        <LoginScreen onSuccess={handleLoginSuccess} />
+      )}
     </QueryClientProvider>
   );
 }

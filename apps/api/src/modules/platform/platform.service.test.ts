@@ -22,6 +22,11 @@ function createPlatformHarness() {
         tenants.set(data.id, data);
         return data;
       },
+      update: async ({ where, data }: any) => {
+        const t = tenants.get(where.id);
+        Object.assign(t, data);
+        return t;
+      },
     },
     subscription: { create: async ({ data }: any) => data },
     configVersion: {
@@ -167,5 +172,11 @@ describe('PlatformService (Founder Panel, Config Versioning, Break-Glass)', () =
     expect(grant.allowRestrictedFields).toBe(false);
     const revoked = await service.revokeBreakGlass(founder, tenant.id, grant.id);
     expect(revoked.revokedAt).not.toBeNull();
+
+    // Suspend & reactivate tenant + diff v1 vs v2
+    const suspended = await service.setTenantStatus(founder, tenant.id, 'SUSPENDED');
+    expect(suspended.status).toBe('SUSPENDED');
+    const diff = await service.diffConfigVersions(founder, tenant.id, v1Published.id, v2Draft.id);
+    expect(diff.removedModules).toContain('finance');
   });
 });
