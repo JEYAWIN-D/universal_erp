@@ -136,6 +136,63 @@ export const REFERENCE_ROLE_TEMPLATES = [
       'audit.events.audit_event.read',
     ],
   },
+  {
+    code: 'WEIGHBRIDGE_OPERATOR',
+    name: 'Weighbridge Operator',
+    recordScope: 'BRANCH',
+    permissions: [
+      'inventory.stock.balance.read',
+      'procurement.orders.purchase_order.read',
+      'sales.orders.sales_order.read',
+      'weighbridge.tickets.ticket.read',
+      'weighbridge.tickets.ticket.create',
+    ],
+  },
+  {
+    code: 'STOREKEEPER',
+    name: 'Warehouse Storekeeper',
+    recordScope: 'BRANCH',
+    permissions: [
+      'inventory.stock.balance.read',
+      'inventory.stock.transfer.create',
+      'procurement.grn.goods_receipt.create',
+      'org.items.item.read',
+    ],
+  },
+  {
+    code: 'PRODUCTION_PLANNER',
+    name: 'Production Planner',
+    recordScope: 'COMPANY',
+    permissions: [
+      'inventory.stock.balance.read',
+      'org.items.item.read',
+      'production.orders.production_order.create',
+      'production.orders.production_order.complete',
+      'mrp.runs.plan.execute',
+    ],
+  },
+  {
+    code: 'QC_INSPECTOR',
+    name: 'QC Inspector',
+    recordScope: 'BRANCH',
+    permissions: [
+      'inventory.stock.balance.read',
+      'qc.inspections.inspection.create',
+      'qc.inspections.inspection.approve',
+    ],
+  },
+  {
+    code: 'DISPATCH_MANAGER',
+    name: 'Dispatch & Logistics Manager',
+    recordScope: 'BRANCH',
+    permissions: [
+      'inventory.stock.balance.read',
+      'sales.orders.sales_order.read',
+      'packing.containers.container.create',
+      'dispatch.shipments.shipment.create',
+      'dispatch.shipments.shipment.update',
+    ],
+  },
 ];
 
 if (import.meta.url === `file://${process.argv[1]}`) {

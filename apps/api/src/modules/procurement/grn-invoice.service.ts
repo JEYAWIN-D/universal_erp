@@ -21,7 +21,11 @@ export class GrnInvoiceService {
     private readonly inventory: InventoryService,
   ) {}
 
-  async createGrn(actor: AuthenticatedActor, input: CreateGrnInput, correlationId: string) {
+  async createGrn(
+    actor: AuthenticatedActor,
+    input: CreateGrnInput & { weighmentTicketId?: string; qcRequired?: boolean },
+    correlationId: string,
+  ) {
     this.policy.assertCan({ actor, permission: 'procurement.grn.goods_receipt.create' });
 
     return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
@@ -76,12 +80,14 @@ export class GrnInvoiceService {
         const qty = new Decimal(line.receivedQty);
         totalReceivedValue = totalReceivedValue.plus(qty.times(unitCost).toDecimalPlaces(4, Decimal.ROUND_HALF_UP));
 
+        const targetStatus = input.qcRequired === false ? 'AVAILABLE' : 'QC_PENDING';
+
         await this.inventory.recordMovement(tx, {
           tenantId: actor.tenantId,
           warehouseId: input.warehouseId,
           itemId: line.itemId,
           batchNo: line.batchNo,
-          stockStatus: 'AVAILABLE',
+          stockStatus: targetStatus,
           qtyDelta: qty.toFixed(6),
           unitCost: unitCost.toFixed(4),
           sourceDocType: 'GOODS_RECEIPT',
@@ -107,6 +113,8 @@ export class GrnInvoiceService {
           companyId: input.companyId,
           warehouseId: input.warehouseId,
           purchaseOrderId: po.id,
+          weighmentTicketId: input.weighmentTicketId ?? null,
+          qcRequired: input.qcRequired !== false,
           documentNumber: grnNumber,
           status: 'POSTED',
           receiptDate: new Date(input.receiptDate),
@@ -168,7 +176,7 @@ export class GrnInvoiceService {
    */
   async createVendorInvoice(
     actor: AuthenticatedActor,
-    input: CreateVendorInvoiceInput,
+    input: CreateVendorInvoiceInput & { allowVarianceOverride?: boolean },
     correlationId: string,
   ) {
     this.policy.assertCan({ actor, permission: 'procurement.invoices.vendor_invoice.create' });
@@ -193,14 +201,24 @@ export class GrnInvoiceService {
       const billed = new Decimal(input.billedAmount);
       const tolerancePct = new Decimal(input.tolerancePercent).div(100);
       const maxAllowedDiff = grnValue.times(tolerancePct).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
-      const actualDiff = billed.minus(grnValue).abs();
+      const signedVariance = billed.minus(grnValue).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+      const actualDiff = signedVariance.abs();
+      let matchStatus = 'MATCHED';
 
       if (actualDiff.gt(maxAllowedDiff)) {
-        throw new DomainConflictException(
-          `Three-way match failed: billed ${billed.toFixed(4)} vs GRN value ${grnValue.toFixed(4)} exceeds ${input.tolerancePercent}% tolerance.`,
-          undefined,
-          'THREE_WAY_MATCH_FAILED',
-        );
+        if (input.allowVarianceOverride) {
+          this.policy.assertCan({
+            actor,
+            permission: 'procurement.orders.purchase_order.approve',
+          });
+          matchStatus = 'VARIANCE_OVERRIDE';
+        } else {
+          throw new DomainConflictException(
+            `Three-way match failed: billed ${billed.toFixed(4)} vs GRN value ${grnValue.toFixed(4)} exceeds ${input.tolerancePercent}% tolerance.`,
+            undefined,
+            'THREE_WAY_MATCH_FAILED',
+          );
+        }
       }
 
       const period = await tx.accountingPeriod.findFirst({
@@ -231,6 +249,8 @@ export class GrnInvoiceService {
           invoiceDate: new Date(input.invoiceDate),
           currencyCode: input.currencyCode,
           totalAmount: billed.toFixed(4),
+          matchStatus,
+          varianceAmount: signedVariance.toFixed(4),
           createdBy: actor.userId,
         },
       });

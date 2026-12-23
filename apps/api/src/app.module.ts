@@ -22,6 +22,7 @@ import { FinanceRepository } from './modules/finance/finance.repository.js';
 import { FinanceService } from './modules/finance/finance.service.js';
 import { FinanceController } from './modules/finance/finance.controller.js';
 import { InventoryService } from './modules/inventory/inventory.service.js';
+import { ReservationService } from './modules/inventory/reservation.service.js';
 import { InventoryController } from './modules/inventory/inventory.controller.js';
 import { GrnInvoiceService } from './modules/procurement/grn-invoice.service.js';
 import { GrnInvoiceController } from './modules/procurement/grn-invoice.controller.js';
@@ -32,6 +33,16 @@ import { PayrollService } from './modules/hrms/payroll.service.js';
 import { HrmsController } from './modules/hrms/hrms.controller.js';
 import { OperationsService } from './modules/operations/operations.service.js';
 import { OperationsController } from './modules/operations/operations.controller.js';
+import { WeighmentService } from './modules/operations/weighment.service.js';
+import { WeighmentController } from './modules/operations/weighment.controller.js';
+import { MaterialRequirementService } from './modules/operations/mrp.service.js';
+import { ProductionExecutionService } from './modules/operations/production-execution.service.js';
+import { MrpExecutionController } from './modules/operations/mrp-execution.controller.js';
+import { QualityService } from './modules/operations/quality.service.js';
+import { PackingDispatchService } from './modules/operations/packing-dispatch.service.js';
+import { QualityDispatchController } from './modules/operations/quality-dispatch.controller.js';
+import { ManufacturingCostingService } from './modules/operations/manufacturing-costing.service.js';
+import { ManufacturingCostingController } from './modules/operations/manufacturing-costing.controller.js';
 import { ReportingService } from './modules/reporting/reporting.service.js';
 import { ReportingController } from './modules/reporting/reporting.controller.js';
 import { NotificationService } from './modules/notifications/notification.service.js';
@@ -91,6 +102,10 @@ export class HealthController {
     SalesController,
     HrmsController,
     OperationsController,
+    WeighmentController,
+    MrpExecutionController,
+    QualityDispatchController,
+    ManufacturingCostingController,
     ReportingController,
     IntegrationsController,
     GovernanceController,
@@ -130,11 +145,18 @@ export class HealthController {
     FinanceRepository,
     FinanceService,
     InventoryService,
+    ReservationService,
     GrnInvoiceService,
     TaxEngineService,
     SalesService,
     PayrollService,
     OperationsService,
+    WeighmentService,
+    MaterialRequirementService,
+    ProductionExecutionService,
+    QualityService,
+    PackingDispatchService,
+    ManufacturingCostingService,
     ReportingService,
     NotificationService,
     EInvoiceWebhookService,

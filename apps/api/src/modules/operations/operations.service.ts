@@ -129,21 +129,24 @@ export class OperationsService {
       const scrap = new Decimal(input.scrapQty);
       const totalRunQty = produced.plus(scrap);
 
-      let materialCost = new Decimal(0);
-      for (const line of bom.lines) {
-        const reqQty = totalRunQty.times(new Decimal(line.qtyPerUnit.toString())).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
-        const outEntry = await this.inventory.recordMovement(tx, {
-          tenantId: actor.tenantId,
-          warehouseId: order.warehouseId,
-          itemId: line.rawItemId,
-          stockStatus: 'AVAILABLE',
-          qtyDelta: `-${reqQty.toFixed(6)}`,
-          unitCost: '0',
-          sourceDocType: 'PRODUCTION_ORDER',
-          sourceDocId: order.id,
-          actorId: actor.userId,
-        });
-        materialCost = materialCost.plus(new Decimal(outEntry.valueDelta.toString()).abs());
+      let materialCost = new Decimal((order.wipMaterialCost ?? 0).toString());
+      if (order.consumptionMode !== 'MANUAL_ISSUE') {
+        materialCost = new Decimal(0);
+        for (const line of bom.lines) {
+          const reqQty = totalRunQty.times(new Decimal(line.qtyPerUnit.toString())).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+          const outEntry = await this.inventory.recordMovement(tx, {
+            tenantId: actor.tenantId,
+            warehouseId: order.warehouseId,
+            itemId: line.rawItemId,
+            stockStatus: 'AVAILABLE',
+            qtyDelta: `-${reqQty.toFixed(6)}`,
+            unitCost: '0',
+            sourceDocType: 'PRODUCTION_ORDER',
+            sourceDocId: order.id,
+            actorId: actor.userId,
+          });
+          materialCost = materialCost.plus(new Decimal(outEntry.valueDelta.toString()).abs());
+        }
       }
 
       const totalWipCost = materialCost

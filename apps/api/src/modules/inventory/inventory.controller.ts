@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import type { AuthenticatedActor } from '@custom-erp/shared-types';
 import { stockTransferSchema } from '@custom-erp/validation';
 import { DomainValidationException } from '../../common/problem-details.filter.js';
 import { InventoryService } from './inventory.service.js';
+import { ReservationService, type ReserveStockInput } from './reservation.service.js';
 
 interface AuthenticatedRequest extends Request {
   actor: AuthenticatedActor;
@@ -14,7 +15,68 @@ interface AuthenticatedRequest extends Request {
 @ApiBearerAuth()
 @Controller('api/v1/inventory')
 export class InventoryController {
-  constructor(private readonly inventory: InventoryService) {}
+  constructor(
+    private readonly inventory: InventoryService,
+    private readonly reservations: ReservationService,
+  ) {}
+
+  @Get('atp')
+  async getAtp(
+    @Req() req: AuthenticatedRequest,
+    @Query('warehouseId') warehouseId: string,
+    @Query('itemId') itemId: string,
+    @Query('batchNo') batchNo?: string,
+  ) {
+    if (!warehouseId || !itemId) {
+      throw new DomainValidationException('warehouseId and itemId are required.');
+    }
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.reservations.getAvailableToPromise(req.actor, warehouseId, itemId, batchNo),
+      meta: { requestId },
+    };
+  }
+
+  @Get('reservations')
+  async listReservations(
+    @Req() req: AuthenticatedRequest,
+    @Query('status') status?: string,
+    @Query('warehouseId') warehouseId?: string,
+    @Query('itemId') itemId?: string,
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.reservations.listReservations(req.actor, { status, warehouseId, itemId }),
+      meta: { requestId },
+    };
+  }
+
+  @Post('reservations')
+  async reserveStock(@Req() req: AuthenticatedRequest, @Body() body: ReserveStockInput) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.reservations.reserveStock(req.actor, body, requestId),
+      meta: { requestId },
+    };
+  }
+
+  @Post('reservations/:id/release')
+  async releaseReservation(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: { reason?: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.reservations.releaseReservation(
+        req.actor,
+        id,
+        body?.reason ?? 'Released manually',
+        requestId,
+      ),
+      meta: { requestId },
+    };
+  }
 
   @Get('balances')
   async listBalances(
@@ -119,5 +181,50 @@ export class InventoryController {
     const id = (req.params as { id: string }).id;
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     return { data: await this.inventory.completePickList(req.actor, id, requestId), meta: { requestId } };
+  }
+
+  @Get('batches/suggest')
+  async suggestBatches(
+    @Req() req: AuthenticatedRequest,
+    @Query('warehouseId') warehouseId: string,
+    @Query('itemId') itemId: string,
+    @Query('requiredQty') requiredQty: string,
+    @Query('strategy') strategy?: 'FIFO' | 'FEFO',
+  ) {
+    if (!warehouseId || !itemId || !requiredQty) {
+      throw new DomainValidationException('warehouseId, itemId, and requiredQty are required.');
+    }
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.inventory.suggestBatchesFifoFefo(req.actor, {
+        warehouseId,
+        itemId,
+        requiredQty,
+        strategy,
+      }),
+      meta: { requestId },
+    };
+  }
+
+  @Post('cycle-count')
+  async recordCycleCount(
+    @Req() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      warehouseId: string;
+      itemId: string;
+      batchNo?: string;
+      countedQty: string;
+      reason: string;
+    },
+  ) {
+    if (!body?.warehouseId || !body?.itemId || body.countedQty === undefined || !body?.reason) {
+      throw new DomainValidationException('warehouseId, itemId, countedQty, and reason are required.');
+    }
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return {
+      data: await this.inventory.recordCycleCount(req.actor, body, requestId),
+      meta: { requestId },
+    };
   }
 }

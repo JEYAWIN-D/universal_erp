@@ -103,4 +103,170 @@ export class ReportingService {
       });
     });
   }
+
+  /**
+   * Manufacturing BI & Operational Alerts (Phase 6) with date-range filtering.
+   */
+  async getManufacturingBiSummary(
+    actor: AuthenticatedActor,
+    filters?: { from?: string; to?: string },
+  ) {
+    this.policy.assertCan({ actor, permission: 'reporting.datasets.stock_balances.read' });
+
+    const fromDate = filters?.from ? new Date(filters.from) : undefined;
+    const toDate = filters?.to ? new Date(filters.to) : undefined;
+    const dateFilter =
+      fromDate || toDate
+        ? {
+            ...(fromDate ? { gte: fromDate } : {}),
+            ...(toDate ? { lte: toDate } : {}),
+          }
+        : undefined;
+
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const [prodOrders, qcList, openNcrs, weighments, varianceInvoices, qcPendingLots, machines] =
+        await Promise.all([
+          tx.productionOrder.findMany({
+            where: { tenantId: actor.tenantId, ...(dateFilter ? { createdAt: dateFilter } : {}) },
+          }),
+          tx.qcInspection.findMany({
+            where: { tenantId: actor.tenantId, ...(dateFilter ? { inspectedAt: dateFilter } : {}) },
+          }),
+          tx.nonConformanceReport.count({
+            where: { tenantId: actor.tenantId, status: { not: 'CLOSED' } },
+          }),
+          tx.weighmentTicket.count({
+            where: { tenantId: actor.tenantId, ...(dateFilter ? { createdAt: dateFilter } : {}) },
+          }),
+          tx.vendorInvoice.count({
+            where: {
+              tenantId: actor.tenantId,
+              matchStatus: 'VARIANCE_OVERRIDE',
+              ...(dateFilter ? { invoiceDate: dateFilter } : {}),
+            },
+          }),
+          tx.stockBalance.count({
+            where: { tenantId: actor.tenantId, stockStatus: { in: ['QC_PENDING', 'QUARANTINE'] }, qtyOnHand: { gt: 0 } },
+          }),
+          tx.machine.findMany({
+            where: { tenantId: actor.tenantId },
+          }),
+        ]);
+
+      const now = Date.now();
+      const machineAlerts = machines.filter(
+        (m) =>
+          m.status === 'DOWN' ||
+          m.status === 'MAINTENANCE' ||
+          m.calibrationStatus === 'OVERDUE' ||
+          (m.nextCalibrationDueAt !== null && m.nextCalibrationDueAt.getTime() < now),
+      ).length;
+
+      const plannedTotal = prodOrders.reduce((a, p) => a + Number(p.plannedQty), 0);
+      const producedTotal = prodOrders.reduce((a, p) => a + Number(p.producedQty), 0);
+      const scrapTotal = prodOrders.reduce((a, p) => a + Number(p.scrapQty), 0);
+      const qcPassed = qcList.filter((q) => q.result === 'PASSED').length;
+      const qcRejected = qcList.filter((q) => q.result === 'REJECTED' || q.result === 'REWORK').length;
+
+      return {
+        production: {
+          orderCount: prodOrders.length,
+          plannedTotal,
+          producedTotal,
+          scrapTotal,
+        },
+        quality: {
+          totalInspections: qcList.length,
+          passed: qcPassed,
+          rejectedOrRework: qcRejected,
+          openNcrs,
+        },
+        procurementAndWeighbridge: {
+          weighmentTickets: weighments,
+          threeWayVarianceOverrides: varianceInvoices,
+        },
+        alerts: {
+          qcPendingLots,
+          openNcrs,
+          machineOrCalibrationAlerts: machineAlerts,
+        },
+      };
+    });
+  }
+
+  /**
+   * Cross-module executive & operational digest with custom date filters (Phase 7).
+   */
+  async getModuleDigest(
+    actor: AuthenticatedActor,
+    filters?: { from?: string; to?: string },
+  ) {
+    this.policy.assertCan({ actor, permission: 'reporting.datasets.purchase_orders.read' });
+
+    const fromDate = filters?.from ? new Date(filters.from) : undefined;
+    const toDate = filters?.to ? new Date(filters.to) : undefined;
+    const createdAtFilter =
+      fromDate || toDate
+        ? {
+            ...(fromDate ? { gte: fromDate } : {}),
+            ...(toDate ? { lte: toDate } : {}),
+          }
+        : undefined;
+
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const [poAgg, grnCount, soCount, invAgg, stockLots, activeReservations, journalCount, empCount, payrollCount] =
+        await Promise.all([
+          tx.purchaseOrder.aggregate({
+            where: { tenantId: actor.tenantId, ...(createdAtFilter ? { orderDate: createdAtFilter } : {}) },
+            _count: { _all: true },
+            _sum: { totalAmount: true },
+          }),
+          tx.goodsReceipt.count({
+            where: { tenantId: actor.tenantId, ...(createdAtFilter ? { receiptDate: createdAtFilter } : {}) },
+          }),
+          tx.salesOrder.count({
+            where: { tenantId: actor.tenantId, ...(createdAtFilter ? { orderDate: createdAtFilter } : {}) },
+          }),
+          tx.salesInvoice.aggregate({
+            where: { tenantId: actor.tenantId, ...(createdAtFilter ? { invoiceDate: createdAtFilter } : {}) },
+            _count: { _all: true },
+            _sum: { totalAmount: true, paidAmount: true },
+          }),
+          tx.stockBalance.count({ where: { tenantId: actor.tenantId, qtyOnHand: { gt: 0 } } }),
+          tx.stockReservation.count({ where: { tenantId: actor.tenantId, status: 'ACTIVE' } }),
+          tx.journalEntry.count({
+            where: { tenantId: actor.tenantId, ...(createdAtFilter ? { postingDate: createdAtFilter } : {}) },
+          }),
+          tx.employee.count({ where: { tenantId: actor.tenantId } }),
+          tx.payrollRun.count({ where: { tenantId: actor.tenantId } }),
+        ]);
+
+      const totalBilled = Number(invAgg._sum.totalAmount ?? 0);
+      const totalPaid = Number(invAgg._sum.paidAmount ?? 0);
+
+      return {
+        procurement: {
+          purchaseOrders: poAgg._count._all,
+          totalPoValue: Number(poAgg._sum.totalAmount ?? 0).toFixed(2),
+          goodsReceipts: grnCount,
+        },
+        sales: {
+          salesOrders: soCount,
+          salesInvoices: invAgg._count._all,
+          totalBilled: totalBilled.toFixed(2),
+          totalCollected: totalPaid.toFixed(2),
+          outstandingReceivables: Math.max(0, totalBilled - totalPaid).toFixed(2),
+        },
+        inventory: {
+          activeStockLots: stockLots,
+          activeReservations,
+        },
+        financeAndHr: {
+          journalEntries: journalCount,
+          employees: empCount,
+          payrollRuns: payrollCount,
+        },
+      };
+    });
+  }
 }

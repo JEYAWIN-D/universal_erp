@@ -9,6 +9,10 @@ export interface PolicyCheckInput {
   approvalAmount?: string;
   allowMakerCheckerException?: boolean;
   makerCheckerJustification?: string;
+  recordScope?: 'OWN' | 'DEPARTMENT' | 'BRANCH' | 'COMPANY' | 'TENANT';
+  targetOwnerId?: string;
+  targetBranchId?: string;
+  allowedBranchIds?: string[];
 }
 
 /**
@@ -49,6 +53,25 @@ export class PolicyService {
           detail: `Approval amount ${requested.toFixed(4)} exceeds your limit of ${limit.toFixed(4)}.`,
         });
       }
+    }
+
+    if (input.recordScope === 'OWN' && input.targetOwnerId && input.targetOwnerId !== actor.userId) {
+      throw new ForbiddenException({
+        code: 'RECORD_SCOPE_VIOLATION',
+        detail: 'Your role scope is restricted to your own records.',
+      });
+    }
+
+    if (
+      input.recordScope === 'BRANCH' &&
+      input.targetBranchId &&
+      input.allowedBranchIds &&
+      !input.allowedBranchIds.includes(input.targetBranchId)
+    ) {
+      throw new ForbiddenException({
+        code: 'BRANCH_SCOPE_VIOLATION',
+        detail: 'Your role scope does not grant access to this branch.',
+      });
     }
   }
 }

@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '@custom-erp/ui';
-import { PackagePlus, Factory, ShieldCheck, Truck, Check } from 'lucide-react';
+import { PackagePlus, Factory, ShieldCheck, Truck, Check, Scale, Cpu, Calculator } from 'lucide-react';
 import { apiFetch, ApiClientError } from '../../lib/api.js';
+import { WeighbridgeWorkspace } from './WeighbridgeWorkspace.js';
+import { MrpAndExecutionTab } from './MrpAndExecutionTab.js';
+import { QualityAndDispatchTab } from './QualityAndDispatchTab.js';
+import { CostingAndLabourTab } from './CostingAndLabourTab.js';
 
 const DISPATCH_STAGES = [
   '1. Picked',
@@ -15,6 +19,7 @@ const DISPATCH_STAGES = [
 
 export function OperationsWorkspace({ token }: { token: string }) {
   const queryClient = useQueryClient();
+  const [opsTab, setOpsTab] = useState<'ops' | 'weighbridge' | 'mrp' | 'qc' | 'costing'>('ops');
   const [serialNo, setSerialNo] = useState('');
   const [prodQty, setProdQty] = useState('10');
   const [bomId, setBomId] = useState('');
@@ -267,12 +272,47 @@ export function OperationsWorkspace({ token }: { token: string }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-900">R2 Operations: Production, QC, Packing &amp; Dispatch</h1>
-        <p className="text-sm text-slate-600">
-          BOM-snapshotted Production Orders, QC stock-status transitions, serialized ZPL/PDF labels, and full Dispatch chain.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-900">Manufacturing Operations, QC, Weighbridge &amp; Dispatch</h1>
+          <p className="text-sm text-slate-600">
+            BOM-snapshotted Production Orders, Weighbridge Gate &amp; Scale Capture, QC transitions, Packing, and Dispatch.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant={opsTab === 'ops' ? 'primary' : 'secondary'} onClick={() => setOpsTab('ops')}>
+            <Factory className="h-4 w-4" aria-hidden="true" />
+            <span>Production, QC &amp; Dispatch</span>
+          </Button>
+          <Button size="sm" variant={opsTab === 'weighbridge' ? 'primary' : 'secondary'} onClick={() => setOpsTab('weighbridge')}>
+            <Scale className="h-4 w-4" aria-hidden="true" />
+            <span>Weighbridge &amp; Gate</span>
+          </Button>
+          <Button size="sm" variant={opsTab === 'mrp' ? 'primary' : 'secondary'} onClick={() => setOpsTab('mrp')}>
+            <Cpu className="h-4 w-4" aria-hidden="true" />
+            <span>MRP &amp; Shop Floor</span>
+          </Button>
+          <Button size="sm" variant={opsTab === 'qc' ? 'primary' : 'secondary'} onClick={() => setOpsTab('qc')}>
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            <span>QC, NCR &amp; Dispatch</span>
+          </Button>
+          <Button size="sm" variant={opsTab === 'costing' ? 'primary' : 'secondary'} onClick={() => setOpsTab('costing')}>
+            <Calculator className="h-4 w-4" aria-hidden="true" />
+            <span>Costing &amp; Labour</span>
+          </Button>
+        </div>
       </div>
+
+      {opsTab === 'weighbridge' ? (
+        <WeighbridgeWorkspace token={token} />
+      ) : opsTab === 'mrp' ? (
+        <MrpAndExecutionTab token={token} />
+      ) : opsTab === 'qc' ? (
+        <QualityAndDispatchTab token={token} />
+      ) : opsTab === 'costing' ? (
+        <CostingAndLabourTab token={token} />
+      ) : (
+        <>
 
       {error && (
         <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -446,6 +486,8 @@ export function OperationsWorkspace({ token }: { token: string }) {
           </ul>
         </Card>
       </div>
+        </>
+      )}
     </div>
   );
 }

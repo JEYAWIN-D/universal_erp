@@ -427,9 +427,20 @@ model UomConversion {
 
 enum StockStatus {
   AVAILABLE
+  QC_PENDING
   QUARANTINE
   REJECTED
+  BLOCKED
+  RESERVED
   IN_TRANSIT
+  @@schema("app")
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+  CANCELLED
   @@schema("app")
 }
 
@@ -471,6 +482,29 @@ model StockBalance {
   @@schema("app")
 }
 
+model StockReservation {
+  id            String            @id @db.Uuid
+  tenantId      String            @map("tenant_id") @db.Uuid
+  warehouseId   String            @map("warehouse_id") @db.Uuid
+  itemId        String            @map("item_id") @db.Uuid
+  batchNo       String            @default("") @map("batch_no")
+  sourceDocType String            @map("source_doc_type")
+  sourceDocId   String            @map("source_doc_id") @db.Uuid
+  reservedQty   Decimal           @map("reserved_qty") @db.Decimal(18, 6)
+  consumedQty   Decimal           @default(0) @map("consumed_qty") @db.Decimal(18, 6)
+  status        ReservationStatus @default(ACTIVE)
+  expiresAt     DateTime?         @map("expires_at") @db.Timestamptz(6)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy     String            @map("created_by") @db.Uuid
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy     String            @map("updated_by") @db.Uuid
+
+  @@unique([tenantId, sourceDocType, sourceDocId, itemId, warehouseId, batchNo])
+  @@index([tenantId, itemId, warehouseId, status])
+  @@map("stock_reservations")
+  @@schema("app")
+}
+
 model StockLedgerEntry {
   id            String      @id @db.Uuid
   tenantId      String      @map("tenant_id") @db.Uuid
@@ -493,12 +527,14 @@ model StockLedgerEntry {
 }
 
 model GoodsReceipt {
-  id              String         @id @db.Uuid
-  tenantId        String         @map("tenant_id") @db.Uuid
-  companyId       String         @map("company_id") @db.Uuid
-  warehouseId     String         @map("warehouse_id") @db.Uuid
-  purchaseOrderId String         @map("purchase_order_id") @db.Uuid
-  documentNumber  String         @map("document_number")
+  id                String         @id @db.Uuid
+  tenantId          String         @map("tenant_id") @db.Uuid
+  companyId         String         @map("company_id") @db.Uuid
+  warehouseId       String         @map("warehouse_id") @db.Uuid
+  purchaseOrderId   String         @map("purchase_order_id") @db.Uuid
+  weighmentTicketId String?        @map("weighment_ticket_id") @db.Uuid
+  qcRequired        Boolean        @default(true) @map("qc_required")
+  documentNumber    String         @map("document_number")
   status          DocumentStatus @default(POSTED)
   receiptDate     DateTime       @map("receipt_date") @db.Timestamptz(6)
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -541,6 +577,8 @@ model VendorInvoice {
   invoiceDate     DateTime       @map("invoice_date") @db.Timestamptz(6)
   currencyCode    String         @default("INR") @map("currency_code") @db.Char(3)
   totalAmount     Decimal        @map("total_amount") @db.Decimal(19, 4)
+  matchStatus     String         @default("MATCHED") @map("match_status")
+  varianceAmount  Decimal        @default(0) @map("variance_amount") @db.Decimal(19, 4)
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   createdBy       String         @map("created_by") @db.Uuid
 
@@ -898,9 +936,12 @@ model ProductionOrder {
   documentNumber String   @map("document_number")
   status         String   @default("PLANNED") // PLANNED, IN_PROGRESS, COMPLETED
   plannedQty     Decimal  @map("planned_qty") @db.Decimal(18, 6)
-  producedQty    Decimal  @default(0) @map("produced_qty") @db.Decimal(18, 6)
-  scrapQty       Decimal  @default(0) @map("scrap_qty") @db.Decimal(18, 6)
-  wipMaterialCost Decimal @default(0) @map("wip_material_cost") @db.Decimal(19, 4)
+  producedQty     Decimal  @default(0) @map("produced_qty") @db.Decimal(18, 6)
+  scrapQty        Decimal  @default(0) @map("scrap_qty") @db.Decimal(18, 6)
+  reworkQty       Decimal  @default(0) @map("rework_qty") @db.Decimal(18, 6)
+  consumptionMode String   @default("BACKFLUSH") @map("consumption_mode")
+  salesOrderId    String?  @map("sales_order_id") @db.Uuid
+  wipMaterialCost Decimal  @default(0) @map("wip_material_cost") @db.Decimal(19, 4)
   wipLaborCost    Decimal @default(0) @map("wip_labor_cost") @db.Decimal(19, 4)
   wipOverheadCost Decimal @default(0) @map("wip_overhead_cost") @db.Decimal(19, 4)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -919,7 +960,10 @@ model QcInspection {
   itemId      String   @map("item_id") @db.Uuid
   batchNo     String   @default("") @map("batch_no")
   sampleQty   Decimal  @map("sample_qty") @db.Decimal(18, 6)
-  result      String   // PASSED, REJECTED
+  stage       String   @default("INCOMING") @map("stage") // INCOMING, IN_PROCESS, FINAL, PACKING, PRE_DISPATCH, RETURN
+  templateId  String?  @map("template_id") @db.Uuid
+  readingsJson Json?   @map("readings_json")
+  result      String   // PASSED, CONDITIONAL, REJECTED, REWORK
   capaNote    String?  @map("capa_note")
   inspectedBy String   @map("inspected_by") @db.Uuid
   inspectedAt DateTime @default(now()) @map("inspected_at") @db.Timestamptz(6)
@@ -934,9 +978,14 @@ model PackingContainer {
   parentId     String? @map("parent_id") @db.Uuid
   containerType String @map("container_type") // CARTON, PALLET
   serialNo     String  @map("serial_no")
-  salesOrderId String? @map("sales_order_id") @db.Uuid
-  labelFormat  String  @default("ZPL") @map("label_format") // PDF, ZPL
-  reprintCount Int     @default(0) @map("reprint_count")
+  salesOrderId          String?  @map("sales_order_id") @db.Uuid
+  labelFormat           String   @default("ZPL") @map("label_format") // PDF, ZPL
+  reprintCount          Int      @default(0) @map("reprint_count")
+  grossWeight           Decimal? @map("gross_weight") @db.Decimal(18, 6)
+  tareWeight            Decimal? @map("tare_weight") @db.Decimal(18, 6)
+  netWeight             Decimal? @map("net_weight") @db.Decimal(18, 6)
+  packagingItemId       String?  @map("packaging_item_id") @db.Uuid
+  packagingQtyConsumed  Decimal? @map("packaging_qty_consumed") @db.Decimal(18, 6)
 
   @@unique([tenantId, id])
   @@unique([tenantId, serialNo])
@@ -951,8 +1000,14 @@ model DispatchShipment {
   salesOrderId   String    @map("sales_order_id") @db.Uuid
   documentNumber String    @map("document_number")
   stage          String    @default("PICKED") // PICKED, PACKED, QC_PASSED, GATE_PASS, DISPATCHED, DELIVERED, FAILED_RESCHEDULED
-  ewayBillNo     String?   @map("eway_bill_no")
-  podReference   String?   @map("pod_reference")
+  ewayBillNo        String?   @map("eway_bill_no")
+  gatePassNumber    String?   @map("gate_pass_number")
+  vehicleNo         String?   @map("vehicle_no")
+  driverName        String?   @map("driver_name")
+  weighmentTicketId String?   @map("weighment_ticket_id") @db.Uuid
+  dispatchedQty     Decimal?  @map("dispatched_qty") @db.Decimal(18, 6)
+  podReference      String?   @map("pod_reference")
+  podNotes          String?   @map("pod_notes")
   dispatchedAt   DateTime? @map("dispatched_at") @db.Timestamptz(6)
   deliveredAt    DateTime? @map("delivered_at") @db.Timestamptz(6)
   createdBy      String    @map("created_by") @db.Uuid
@@ -2055,13 +2110,16 @@ model WorkCentre {
 }
 
 model Machine {
-  id           String   @id @db.Uuid
-  tenantId     String   @map("tenant_id") @db.Uuid
-  workCentreId String   @map("work_centre_id") @db.Uuid
-  code         String
-  name         String
-  status       String   @default("ACTIVE") // ACTIVE, MAINTENANCE, DOWN
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                   String    @id @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  workCentreId         String    @map("work_centre_id") @db.Uuid
+  code                 String
+  name                 String
+  status               String    @default("ACTIVE") // ACTIVE, MAINTENANCE, DOWN
+  lastCalibrationAt    DateTime? @map("last_calibration_at") @db.Timestamptz(6)
+  nextCalibrationDueAt DateTime? @map("next_calibration_due_at") @db.Timestamptz(6)
+  calibrationStatus    String    @default("CALIBRATED") @map("calibration_status") // CALIBRATED, DUE, OVERDUE
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   workCentre WorkCentre @relation(fields: [tenantId, workCentreId], references: [tenantId, id])
 
@@ -2101,5 +2159,228 @@ model WmsPickList {
   @@unique([tenantId, documentNumber])
   @@index([tenantId, warehouseId])
   @@map("wms_pick_lists")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 2 (MFG) — WEIGHBRIDGE & WEIGHING SCALE MANAGEMENT
+// ============================================================================
+
+model Weighbridge {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  branchId   String   @map("branch_id") @db.Uuid
+  code       String
+  name       String
+  location   String?
+  capacityKg Decimal  @default(100000) @map("capacity_kg") @db.Decimal(18, 3)
+  unitCode   String   @default("KG") @map("unit_code")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("weighbridges")
+  @@schema("app")
+}
+
+model WeighmentTicket {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  companyId       String    @map("company_id") @db.Uuid
+  weighbridgeId   String    @map("weighbridge_id") @db.Uuid
+  ticketNumber    String    @map("ticket_number")
+  direction       String    // INWARD, OUTWARD
+  vehicleNo       String    @map("vehicle_no")
+  driverName      String?   @map("driver_name")
+  partyId         String?   @map("party_id") @db.Uuid
+  sourceDocType   String?   @map("source_doc_type")
+  sourceDocId     String?   @map("source_doc_id") @db.Uuid
+  grossWeight     Decimal?  @map("gross_weight") @db.Decimal(18, 6)
+  tareWeight      Decimal?  @map("tare_weight") @db.Decimal(18, 6)
+  netWeight       Decimal?  @map("net_weight") @db.Decimal(18, 6)
+  unitCode        String    @default("KG") @map("unit_code")
+  status          String    @default("GATE_ENTRY") // GATE_ENTRY, GROSS_RECORDED, COMPLETED, CANCELLED
+  weightLocked    Boolean   @default(false) @map("weight_locked")
+  cancelReason    String?   @map("cancel_reason")
+  operatorId      String    @map("operator_id") @db.Uuid
+  gateEntryAt     DateTime  @default(now()) @map("gate_entry_at") @db.Timestamptz(6)
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  corrections WeightCorrection[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, ticketNumber])
+  @@index([tenantId, vehicleNo, status])
+  @@map("weighment_tickets")
+  @@schema("app")
+}
+
+model WeightCorrection {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  weighmentTicketId String    @map("weighment_ticket_id") @db.Uuid
+  originalGross     Decimal   @map("original_gross") @db.Decimal(18, 6)
+  originalTare      Decimal   @map("original_tare") @db.Decimal(18, 6)
+  originalNet       Decimal   @map("original_net") @db.Decimal(18, 6)
+  correctedGross    Decimal   @map("corrected_gross") @db.Decimal(18, 6)
+  correctedTare     Decimal   @map("corrected_tare") @db.Decimal(18, 6)
+  correctedNet      Decimal   @map("corrected_net") @db.Decimal(18, 6)
+  reason            String
+  status            String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  requestedBy       String    @map("requested_by") @db.Uuid
+  approvedBy        String?   @map("approved_by") @db.Uuid
+  approvedAt        DateTime? @map("approved_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  ticket WeighmentTicket @relation(fields: [tenantId, weighmentTicketId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, weighmentTicketId])
+  @@map("weight_corrections")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 3 (MFG) — MRP & SHOP-FLOOR PRODUCTION EXECUTION
+// ============================================================================
+
+model MrpRun {
+  id          String    @id @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  warehouseId String    @map("warehouse_id") @db.Uuid
+  runNumber   String    @map("run_number")
+  status      String    @default("DRAFT") // DRAFT, APPROVED, CLOSED
+  horizonDays Int       @default(30) @map("horizon_days")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String    @map("created_by") @db.Uuid
+  approvedBy  String?   @map("approved_by") @db.Uuid
+  approvedAt  DateTime? @map("approved_at") @db.Timestamptz(6)
+
+  suggestions MrpSuggestion[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, runNumber])
+  @@map("mrp_runs")
+  @@schema("app")
+}
+
+model MrpSuggestion {
+  id                 String   @id @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  mrpRunId           String   @map("mrp_run_id") @db.Uuid
+  itemId             String   @map("item_id") @db.Uuid
+  bomVersionId       String?  @map("bom_version_id") @db.Uuid
+  suggestionType     String   @map("suggestion_type") // PURCHASE_REQUISITION, PRODUCTION_ORDER
+  grossRequiredQty   Decimal  @map("gross_required_qty") @db.Decimal(18, 6)
+  eligibleStockQty   Decimal  @map("eligible_stock_qty") @db.Decimal(18, 6)
+  reservedQty        Decimal  @map("reserved_qty") @db.Decimal(18, 6)
+  openSupplyQty      Decimal  @map("open_supply_qty") @db.Decimal(18, 6)
+  netRequiredQty     Decimal  @map("net_required_qty") @db.Decimal(18, 6)
+  suggestedDate      DateTime @map("suggested_date") @db.Timestamptz(6)
+  sourceSalesOrderId String?  @map("source_sales_order_id") @db.Uuid
+  status             String   @default("PENDING") // PENDING, CONVERTED, REJECTED
+  convertedDocType   String?  @map("converted_doc_type")
+  convertedDocId     String?  @map("converted_doc_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mrpRun MrpRun @relation(fields: [tenantId, mrpRunId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, mrpRunId])
+  @@map("mrp_suggestions")
+  @@schema("app")
+}
+
+model ProductionOperationLog {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  productionOrderId String    @map("production_order_id") @db.Uuid
+  routingSeqNo      Int       @map("routing_seq_no")
+  operationName     String    @map("operation_name")
+  workCentreId      String?   @map("work_centre_id") @db.Uuid
+  machineId         String?   @map("machine_id") @db.Uuid
+  operatorId        String    @map("operator_id") @db.Uuid
+  status            String    @default("IN_PROGRESS") // IN_PROGRESS, PAUSED, COMPLETED
+  goodQty           Decimal   @default(0) @map("good_qty") @db.Decimal(18, 6)
+  rejectedQty       Decimal   @default(0) @map("rejected_qty") @db.Decimal(18, 6)
+  reworkQty         Decimal   @default(0) @map("rework_qty") @db.Decimal(18, 6)
+  scrapQty          Decimal   @default(0) @map("scrap_qty") @db.Decimal(18, 6)
+  downtimeMinutes   Int       @default(0) @map("downtime_minutes")
+  remarks           String?
+  startedAt         DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt           DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  @@index([tenantId, productionOrderId])
+  @@map("production_operation_logs")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 4 (MFG) — QC TEMPLATES & NON-CONFORMANCE / CAPA
+// ============================================================================
+
+model QcTemplate {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  code           String
+  name           String
+  stage          String   // INCOMING, IN_PROCESS, FINAL, PACKING, PRE_DISPATCH, RETURN
+  itemId         String?  @map("item_id") @db.Uuid
+  parametersJson Json     @map("parameters_json")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, code])
+  @@map("qc_templates")
+  @@schema("app")
+}
+
+model NonConformanceReport {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  ncrNumber        String    @map("ncr_number")
+  qcInspectionId   String    @map("qc_inspection_id") @db.Uuid
+  itemId           String    @map("item_id") @db.Uuid
+  warehouseId      String    @map("warehouse_id") @db.Uuid
+  batchNo          String    @default("") @map("batch_no")
+  qty              Decimal   @db.Decimal(18, 6)
+  rootCause        String?   @map("root_cause")
+  correctiveAction String?   @map("corrective_action")
+  preventiveAction String?   @map("preventive_action")
+  status           String    @default("OPEN") // OPEN, CAPA_ASSIGNED, VERIFIED, CLOSED
+  createdBy        String    @map("created_by") @db.Uuid
+  closedBy         String?   @map("closed_by") @db.Uuid
+  closedAt         DateTime? @map("closed_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, ncrNumber])
+  @@index([tenantId, status])
+  @@map("non_conformance_reports")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 5 (MFG) — SHOP-FLOOR LABOUR ALLOCATION
+// ============================================================================
+
+model ProductionLabourLog {
+  id                String   @id @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  productionOrderId String   @map("production_order_id") @db.Uuid
+  employeeId        String   @map("employee_id") @db.Uuid
+  workCentreId      String?  @map("work_centre_id") @db.Uuid
+  operationName     String   @map("operation_name")
+  hoursWorked       Decimal  @map("hours_worked") @db.Decimal(10, 2)
+  hourlyRate        Decimal  @map("hourly_rate") @db.Decimal(19, 4)
+  laborCost         Decimal  @map("labor_cost") @db.Decimal(19, 4)
+  piecesCompleted   Decimal  @default(0) @map("pieces_completed") @db.Decimal(18, 6)
+  shiftCode         String   @default("GENERAL") @map("shift_code")
+  loggedAt          DateTime @default(now()) @map("logged_at") @db.Timestamptz(6)
+  loggedBy          String   @map("logged_by") @db.Uuid
+
+  @@index([tenantId, productionOrderId])
+  @@index([tenantId, employeeId])
+  @@map("production_labour_logs")
   @@schema("app")
 }

@@ -36,7 +36,7 @@ describe('Tenant Isolation Fuzz Gate (Part 3)', () => {
   const service = new PurchaseOrderService(
     mockRepo,
     new PolicyService(),
-    new WorkflowService(),
+    new WorkflowService({} as never, new PolicyService(), {} as any),
     {} as any,
     {} as any,
     {} as any,

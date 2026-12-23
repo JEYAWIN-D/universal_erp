@@ -72,7 +72,7 @@ function createInMemoryPoHarness() {
   const service = new PurchaseOrderService(
     mockRepo,
     new PolicyService(),
-    new WorkflowService(),
+    new WorkflowService({} as never, new PolicyService(), mockAudit),
     mockAudit,
     mockNumberSeries,
     mockPosting,

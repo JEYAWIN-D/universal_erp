@@ -1,8 +1,22 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button, Card } from '@custom-erp/ui';
-import { Play, Download } from 'lucide-react';
+import { Play, Download, Factory, BellRing } from 'lucide-react';
 import { apiFetch, ApiClientError } from '../../lib/api.js';
+
+interface ModuleDigest {
+  procurement: { purchaseOrders: number; totalPoValue: string; goodsReceipts: number };
+  sales: { salesOrders: number; salesInvoices: number; totalBilled: string; totalCollected: string; outstandingReceivables: string };
+  inventory: { activeStockLots: number; activeReservations: number };
+  financeAndHr: { journalEntries: number; employees: number; payrollRuns: number };
+}
+
+interface ManufacturingBiSummary {
+  production: { orderCount: number; plannedTotal: number; producedTotal: number; scrapTotal: number };
+  quality: { totalInspections: number; passed: number; rejectedOrRework: number; openNcrs: number };
+  procurementAndWeighbridge: { weighmentTickets: number; threeWayVarianceOverrides: number };
+  alerts: { qcPendingLots: number; openNcrs: number; machineOrCalibrationAlerts: number };
+}
 
 interface DatasetDef {
   key: string;
@@ -13,7 +27,43 @@ interface DatasetDef {
 export function ReportsWorkspace({ token }: { token: string }) {
   const [selectedDataset, setSelectedDataset] = useState('purchase_orders_summary');
   const [selectedColumns, setSelectedColumns] = useState<string[]>(['id', 'documentNumber', 'status', 'totalAmount']);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const mfgBiQuery = useQuery({
+    queryKey: ['reporting-manufacturing', fromDate, toDate],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (fromDate) params.set('from', fromDate);
+      if (toDate) params.set('to', toDate);
+      const qs = params.toString();
+      return apiFetch<ManufacturingBiSummary>(
+        `/api/v1/reporting/manufacturing${qs ? `?${qs}` : ''}`,
+        { token },
+      );
+    },
+    enabled: Boolean(token),
+  });
+
+  const digestQuery = useQuery({
+    queryKey: ['reporting-digest', fromDate, toDate],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (fromDate) params.set('from', fromDate);
+      if (toDate) params.set('to', toDate);
+      const qs = params.toString();
+      return apiFetch<ModuleDigest>(
+        `/api/v1/reporting/module-digest${qs ? `?${qs}` : ''}`,
+        { token },
+      );
+    },
+    enabled: Boolean(token),
+  });
+
+  const evalAlertsMutation = useMutation({
+    mutationFn: () => apiFetch<{ evaluated: number; created: number }>('/api/v1/notifications/evaluate-alerts', { method: 'POST', token }),
+  });
 
   const datasetsQuery = useQuery({
     queryKey: ['reporting-datasets'],
@@ -146,6 +196,102 @@ export function ReportsWorkspace({ token }: { token: string }) {
           </div>
         )}
       </Card>
+
+      <Card title="Manufacturing BI & Operational Alerts">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+          <Factory className="h-4 w-4 text-[#1F4E9D]" aria-hidden="true" />
+          <label className="text-slate-600">From:</label>
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            className="rounded border border-slate-200 px-2 py-1"
+          />
+          <label className="text-slate-600">To:</label>
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            className="rounded border border-slate-200 px-2 py-1"
+          />
+        </div>
+        {mfgBiQuery.data?.data && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Production Plan vs Actual</div>
+              <div className="mt-1 text-slate-600">Orders: {mfgBiQuery.data.data.production.orderCount}</div>
+              <div className="text-slate-600">
+                Planned: {mfgBiQuery.data.data.production.plannedTotal} | Produced: {mfgBiQuery.data.data.production.producedTotal}
+              </div>
+              <div className="text-slate-600">Scrap: {mfgBiQuery.data.data.production.scrapTotal}</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Quality Control &amp; NCR</div>
+              <div className="mt-1 text-slate-600">Inspections: {mfgBiQuery.data.data.quality.totalInspections}</div>
+              <div className="text-slate-600">
+                Passed: {mfgBiQuery.data.data.quality.passed} | Rejected: {mfgBiQuery.data.data.quality.rejectedOrRework}
+              </div>
+              <div className="text-slate-600">Open NCRs: {mfgBiQuery.data.data.quality.openNcrs}</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Weighbridge &amp; 3-Way Match</div>
+              <div className="mt-1 text-slate-600">
+                Weighment Tickets: {mfgBiQuery.data.data.procurementAndWeighbridge.weighmentTickets}
+              </div>
+              <div className="text-slate-600">
+                3-Way Overrides: {mfgBiQuery.data.data.procurementAndWeighbridge.threeWayVarianceOverrides}
+              </div>
+            </div>
+            <div className="rounded border border-amber-200 bg-amber-50 p-3">
+              <div className="font-semibold text-amber-900">Active Operational Alerts</div>
+              <div className="mt-1 text-amber-800">QC Pending Lots: {mfgBiQuery.data.data.alerts.qcPendingLots}</div>
+              <div className="text-amber-800">Open NCRs: {mfgBiQuery.data.data.alerts.openNcrs}</div>
+              <div className="text-amber-800">
+                Machine / Calibration Alerts: {mfgBiQuery.data.data.alerts.machineOrCalibrationAlerts}
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-2"
+                onClick={() => evalAlertsMutation.mutate()}
+              >
+                <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Push Alerts to Bell</span>
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {digestQuery.data?.data && (
+        <Card title="Cross-Module Executive Digest">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Procurement</div>
+              <div className="mt-1 text-slate-600">POs: {digestQuery.data.data.procurement.purchaseOrders}</div>
+              <div className="text-slate-600">Total Value: {digestQuery.data.data.procurement.totalPoValue}</div>
+              <div className="text-slate-600">GRNs: {digestQuery.data.data.procurement.goodsReceipts}</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Sales &amp; Receivables</div>
+              <div className="mt-1 text-slate-600">Orders: {digestQuery.data.data.sales.salesOrders} | Invoices: {digestQuery.data.data.sales.salesInvoices}</div>
+              <div className="text-slate-600">Billed: {digestQuery.data.data.sales.totalBilled}</div>
+              <div className="text-slate-600">Outstanding: {digestQuery.data.data.sales.outstandingReceivables}</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Inventory &amp; Reservations</div>
+              <div className="mt-1 text-slate-600">Active Stock Lots: {digestQuery.data.data.inventory.activeStockLots}</div>
+              <div className="text-slate-600">Active Reservations: {digestQuery.data.data.inventory.activeReservations}</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Finance &amp; HRMS</div>
+              <div className="mt-1 text-slate-600">Journals: {digestQuery.data.data.financeAndHr.journalEntries}</div>
+              <div className="text-slate-600">Employees: {digestQuery.data.data.financeAndHr.employees}</div>
+              <div className="text-slate-600">Payroll Runs: {digestQuery.data.data.financeAndHr.payrollRuns}</div>
+            </div>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

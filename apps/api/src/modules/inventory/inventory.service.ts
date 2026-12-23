@@ -12,7 +12,14 @@ import { PolicyService } from '../iam/policy.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { DomainConflictException, DomainValidationException } from '../../common/problem-details.filter.js';
 
-export type StockStatusType = 'AVAILABLE' | 'QUARANTINE' | 'REJECTED' | 'IN_TRANSIT';
+export type StockStatusType =
+  | 'AVAILABLE'
+  | 'QC_PENDING'
+  | 'QUARANTINE'
+  | 'REJECTED'
+  | 'BLOCKED'
+  | 'RESERVED'
+  | 'IN_TRANSIT';
 
 export interface StockMovementInput {
   tenantId: string;
@@ -371,6 +378,134 @@ export class InventoryService {
         correlationId,
       });
       return updated;
+    });
+  }
+
+  /**
+   * FIFO / FEFO batch allocation suggestion across AVAILABLE stock balances.
+   */
+  async suggestBatchesFifoFefo(
+    actor: AuthenticatedActor,
+    input: { warehouseId: string; itemId: string; requiredQty: string; strategy?: 'FIFO' | 'FEFO' },
+  ) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.balance.read' });
+    const reqQty = new Decimal(input.requiredQty);
+    if (reqQty.lte(0)) {
+      throw new DomainValidationException('requiredQty must be greater than zero.');
+    }
+
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const batches = await tx.stockBalance.findMany({
+        where: {
+          tenantId: actor.tenantId,
+          warehouseId: input.warehouseId,
+          itemId: input.itemId,
+          stockStatus: 'AVAILABLE',
+          qtyOnHand: { gt: 0 },
+        },
+        orderBy:
+          input.strategy === 'FEFO'
+            ? [{ batchNo: 'asc' }, { updatedAt: 'asc' }]
+            : [{ updatedAt: 'asc' }, { batchNo: 'asc' }],
+      });
+
+      let remaining = reqQty;
+      const allocations: Array<{ batchNo: string; allocateQty: string; availableQty: string }> = [];
+
+      for (const b of batches) {
+        if (remaining.lte(0)) break;
+        const avail = new Decimal(b.qtyOnHand.toString());
+        const take = Decimal.min(avail, remaining);
+        allocations.push({
+          batchNo: b.batchNo,
+          allocateQty: take.toFixed(6),
+          availableQty: avail.toFixed(6),
+        });
+        remaining = remaining.minus(take);
+      }
+
+      return {
+        strategy: input.strategy ?? 'FIFO',
+        requestedQty: reqQty.toFixed(6),
+        allocatedQty: reqQty.minus(remaining).toFixed(6),
+        shortfallQty: remaining.toFixed(6),
+        allocations,
+      };
+    });
+  }
+
+  /**
+   * Physical Cycle Count reconciliation: computes variance vs system balance and posts ADJUSTMENT.
+   */
+  async recordCycleCount(
+    actor: AuthenticatedActor,
+    input: {
+      warehouseId: string;
+      itemId: string;
+      batchNo?: string;
+      countedQty: string;
+      reason: string;
+    },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'inventory.stock.transfer.create' });
+    const counted = new Decimal(input.countedQty);
+    if (counted.isNegative()) {
+      throw new DomainValidationException('Counted quantity cannot be negative.');
+    }
+
+    const batchNo = input.batchNo ?? '';
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const balance = await tx.stockBalance.findFirst({
+        where: {
+          tenantId: actor.tenantId,
+          warehouseId: input.warehouseId,
+          itemId: input.itemId,
+          batchNo,
+          stockStatus: 'AVAILABLE',
+        },
+      });
+      const systemQty = balance ? new Decimal(balance.qtyOnHand.toString()) : new Decimal(0);
+      const unitCost = balance ? balance.avgUnitCost.toString() : '0.0000';
+      const variance = counted.minus(systemQty);
+
+      let movement = null;
+      if (!variance.isZero()) {
+        movement = await this.recordMovement(tx, {
+          tenantId: actor.tenantId,
+          warehouseId: input.warehouseId,
+          itemId: input.itemId,
+          batchNo,
+          stockStatus: 'AVAILABLE',
+          qtyDelta: variance.toFixed(6),
+          unitCost,
+          sourceDocType: 'CYCLE_COUNT',
+          sourceDocId: newUuidV7(),
+          actorId: actor.userId,
+        });
+      }
+
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'CYCLE_COUNT_POSTED',
+        entityType: 'STOCK_BALANCE',
+        entityId: balance?.id ?? input.itemId,
+        afterJson: {
+          systemQty: systemQty.toFixed(6),
+          countedQty: counted.toFixed(6),
+          varianceQty: variance.toFixed(6),
+          reason: input.reason,
+        },
+        correlationId,
+      });
+
+      return {
+        systemQty: systemQty.toFixed(6),
+        countedQty: counted.toFixed(6),
+        varianceQty: variance.toFixed(6),
+        movement,
+      };
     });
   }
 }
