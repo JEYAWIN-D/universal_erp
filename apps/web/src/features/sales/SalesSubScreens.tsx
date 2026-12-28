@@ -47,7 +47,7 @@ interface SalesOrderDTO {
 }
 
 const inputCls =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none';
+  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none';
 const labelCls = 'block text-xs font-semibold text-slate-700';
 
 export function LeadsTab({ token }: { token: string }) {

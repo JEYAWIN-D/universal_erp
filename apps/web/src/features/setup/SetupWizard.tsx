@@ -55,7 +55,7 @@ export function SetupWizard({ token }: { token: string }) {
             key={label}
             className={`rounded-lg border px-2.5 py-2 text-xs font-medium ${
               idx === step
-                ? 'border-indigo-600 bg-[#EBF1FA] text-indigo-600'
+                ? 'border-emerald-600 bg-[#EBF1FA] text-emerald-600'
                 : idx < step
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                   : 'border-slate-200 bg-white text-slate-500'

@@ -136,7 +136,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
                     }}
                     className="flex w-full items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs hover:bg-slate-50"
                   >
-                    <span className="flex items-center gap-1.5 font-mono font-semibold text-indigo-600">
+                    <span className="flex items-center gap-1.5 font-mono font-semibold text-emerald-600">
                       <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       {p.parentTraceCode}
                     </span>
@@ -156,7 +156,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
                   <div key={ev.id} className="rounded border border-slate-200 p-2.5 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1 font-semibold text-slate-900">
-                        <GitCommit className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                        <GitCommit className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                         {ev.action}
                       </span>
                       <span className="font-mono text-slate-500">
@@ -188,7 +188,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
                     }}
                     className="flex w-full items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs hover:bg-slate-50"
                   >
-                    <span className="font-mono font-semibold text-indigo-600">{c.childTraceCode}</span>
+                    <span className="font-mono font-semibold text-emerald-600">{c.childTraceCode}</span>
                     <span className="flex items-center gap-1.5">
                       <StatusBadge status={c.linkType} />
                       <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />

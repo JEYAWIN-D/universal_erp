@@ -363,7 +363,7 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-semibold text-indigo-600">{p.code}</span>
+                      <span className="font-mono text-xs font-semibold text-emerald-600">{p.code}</span>
                       <span className={`text-[11px] font-medium ${p.isActive ? 'text-emerald-700' : 'text-slate-400'}`}>
                         {p.isActive ? 'ACTIVE' : 'INACTIVE'}
                       </span>
@@ -402,7 +402,7 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
                         type="button"
                         onClick={() => setDetailTab(key)}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${
-                          detailTab === key ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                          detailTab === key ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />

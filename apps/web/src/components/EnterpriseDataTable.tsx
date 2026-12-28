@@ -78,7 +78,7 @@ export function EnterpriseDataTable<T extends Record<string, unknown>>({
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Filter table rows..."
-            className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="min-h-[38px] w-full rounded-lg border border-[#E5DDD0] bg-[#FFFDF9] pl-8 pr-3 text-xs text-[#14241E] focus:border-[#B8652B] focus:outline-none focus:ring-2 focus:ring-[#B8652B]/20"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -111,7 +111,7 @@ export function EnterpriseDataTable<T extends Record<string, unknown>>({
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div className="overflow-x-auto rounded-xl border border-[#E5DDD0] bg-[#FFFDF9] shadow-xs">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
             {table.getHeaderGroups().map((hg) => (

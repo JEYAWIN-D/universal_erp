@@ -277,7 +277,7 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search template code or name..."
-                className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs focus:border-emerald-500 focus:outline-none"
               />
             </div>
           }
@@ -289,7 +289,7 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
                 type="button"
                 onClick={() => setCatFilter(c)}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  catFilter === c ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  catFilter === c ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 {c}
@@ -308,11 +308,11 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
               {filteredTemplates.map((t) => (
                 <div
                   key={t.id}
-                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:border-indigo-300 hover:shadow-md"
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:border-emerald-300 hover:shadow-md"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-indigo-700">{t.code}</span>
+                      <span className="font-mono text-xs font-bold text-emerald-700">{t.code}</span>
                       <StatusBadge status={t.category} />
                     </div>
                     <h3 className="mt-1.5 text-sm font-semibold text-slate-900">{t.name}</h3>
@@ -478,8 +478,8 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
                         </button>
                       </div>
                     ) : (
-                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white py-3 text-[11px] text-slate-600 hover:border-indigo-400">
-                        <ImageIcon className="mb-1 h-4 w-4 text-indigo-600" aria-hidden="true" />
+                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white py-3 text-[11px] text-slate-600 hover:border-emerald-400">
+                        <ImageIcon className="mb-1 h-4 w-4 text-emerald-600" aria-hidden="true" />
                         <span>Upload Image</span>
                         <input
                           type="file"
@@ -574,7 +574,7 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
               {(generatedQuery.data?.data ?? []).map((doc) => (
                 <div key={doc.id} className="flex items-center justify-between py-2.5">
                   <div>
-                    <span className="font-mono font-semibold text-indigo-700">{doc.documentNumber}</span>
+                    <span className="font-mono font-semibold text-emerald-700">{doc.documentNumber}</span>
                     <span className="ml-2 text-slate-500">• {doc.sourceDocType} • {doc.generatedAt.slice(0, 16)}</span>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => setPreviewHtml(doc.renderedContent)}>

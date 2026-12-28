@@ -1,14 +1,28 @@
 @import "tailwindcss";
+@source "../../../packages/ui/src";
 @import "@custom-erp/ui/tokens.css";
 
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #B8652B;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(184, 101, 43, 0.16);
+}
+
 .dark {
-  --bg-canvas: #0B1120;
-  --bg-surface: #111827;
-  --bg-subtle: #1E293B;
-  --border-default: #334155;
-  --text-primary: #F8FAFC;
-  --text-secondary: #CBD5E1;
-  --text-muted: #94A3B8;
+  --bg-canvas: #071511;
+  --bg-surface: #0D211B;
+  --bg-subtle: #132D25;
+  --border-default: #1F4337;
+  --text-primary: #FAF7F2;
+  --text-secondary: #C8D6CF;
+  --text-muted: #8BA399;
 }
 
 .dark body,
@@ -17,42 +31,49 @@
   color: var(--text-primary);
 }
 
-.dark .bg-white {
-  background-color: #111827 !important;
+.dark .bg-white,
+.dark .bg-\[\#FFFDF9\] {
+  background-color: #0D211B !important;
 }
 
 .dark .bg-slate-50,
-.dark .bg-\[\#F8FAFC\] {
-  background-color: #1E293B !important;
+.dark .bg-\[\#FAF7F2\],
+.dark .bg-\[\#F4EFE6\] {
+  background-color: #132D25 !important;
 }
 
 .dark .border-slate-200,
 .dark .border-slate-100,
-.dark .border-slate-300 {
-  border-color: #334155 !important;
+.dark .border-slate-300,
+.dark .border-\[\#E5DDD0\],
+.dark .border-\[\#EFE8DC\] {
+  border-color: #1F4337 !important;
 }
 
 .dark .text-slate-900,
-.dark .text-slate-800 {
-  color: #F1F5F9 !important;
+.dark .text-slate-800,
+.dark .text-\[\#14241E\] {
+  color: #FAF7F2 !important;
 }
 
 .dark .text-slate-700,
-.dark .text-slate-600 {
-  color: #CBD5E1 !important;
+.dark .text-slate-600,
+.dark .text-\[\#465952\] {
+  color: #C8D6CF !important;
 }
 
 .dark .text-slate-500,
-.dark .text-slate-400 {
-  color: #94A3B8 !important;
+.dark .text-slate-400,
+.dark .text-\[\#73827C\] {
+  color: #8BA399 !important;
 }
 
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #0F172A;
-  color: #F1F5F9;
-  border-color: #334155;
+  background-color: #091914;
+  color: #FAF7F2;
+  border-color: #1F4337;
 }
 
 @media print {

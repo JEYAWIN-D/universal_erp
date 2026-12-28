@@ -116,7 +116,7 @@ export function DataTable<T extends { id: string }>({
                   setPage(1);
                 }}
                 placeholder={searchPlaceholder}
-                className="w-56 rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-56 rounded-lg border border-[#E5DDD0] bg-[#FFFDF9] py-1.5 pl-8 pr-2.5 text-sm text-[#14241E] placeholder:text-[#73827C] focus:border-[#B8652B] focus:outline-none focus:ring-2 focus:ring-[#B8652B]/20"
               />
             </div>
           )}
@@ -138,7 +138,7 @@ export function DataTable<T extends { id: string }>({
 
         <div className="relative flex flex-wrap items-center gap-1.5">
           {selectable && selectedIds.length > 0 && (
-            <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
+            <span className="rounded-full bg-[#FDF4EC] px-2.5 py-1 text-xs font-medium text-[#9A4D1A]">
               {selectedIds.length} selected
             </span>
           )}
@@ -197,7 +197,7 @@ export function DataTable<T extends { id: string }>({
           {emptyMessage}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-x-auto rounded-xl border border-[#E5DDD0] bg-[#FFFDF9] shadow-xs">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>

@@ -190,7 +190,7 @@ export function ReportsWorkspace({ token }: { token: string }) {
 
       <Card title="Manufacturing BI & Operational Alerts">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-          <Factory className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+          <Factory className="h-4 w-4 text-emerald-600" aria-hidden="true" />
           <label className="text-slate-600">From:</label>
           <input
             type="date"

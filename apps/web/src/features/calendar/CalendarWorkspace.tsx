@@ -154,7 +154,7 @@ export function CalendarWorkspace({ token }: { token: string }) {
               type="button"
               onClick={() => setFilterType(t)}
               className={`rounded-full px-3 py-1 text-xs font-medium ${
-                filterType === t ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                filterType === t ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               {t}
@@ -169,7 +169,7 @@ export function CalendarWorkspace({ token }: { token: string }) {
             {events.map((ev) => (
               <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                 <div className="flex items-center gap-2">
-                  <CalendarIcon className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                  <CalendarIcon className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                   <span className="font-medium text-slate-900">{ev.title}</span>
                   <StatusBadge status={ev.eventType} />
                 </div>

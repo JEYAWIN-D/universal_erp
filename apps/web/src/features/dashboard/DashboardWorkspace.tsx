@@ -50,15 +50,15 @@ type DashboardRole =
   | 'employee';
 
 const ACCENT_CLASSES = [
-  'bg-indigo-50 text-indigo-600 ring-indigo-600/15',
-  'bg-emerald-50 text-emerald-600 ring-emerald-600/15',
-  'bg-sky-50 text-sky-600 ring-sky-600/15',
-  'bg-violet-50 text-violet-600 ring-violet-600/15',
-  'bg-amber-50 text-amber-600 ring-amber-600/15',
-  'bg-rose-50 text-rose-600 ring-rose-600/15',
+  'bg-emerald-50 text-[#065F46] ring-emerald-700/15',
+  'bg-[#FDF4EC] text-[#B8652B] ring-[#B8652B]/20',
+  'bg-teal-50 text-teal-800 ring-teal-700/15',
+  'bg-amber-50 text-amber-800 ring-amber-700/15',
+  'bg-[#F4EFE6] text-[#064E3B] ring-[#064E3B]/20',
+  'bg-orange-50 text-[#9A4D1A] ring-[#9A4D1A]/20',
 ];
 
-const PIE_COLORS = ['#4F46E5', '#10B981', '#0EA5E9', '#F59E0B'];
+const PIE_COLORS = ['#065F46', '#C26D2D', '#0D9488', '#D97706'];
 
 function detectDefaultRole(email: string, perms: Set<string>): DashboardRole {
   const e = email.toLowerCase();
@@ -403,16 +403,16 @@ export function DashboardWorkspace({
       />
 
       {/* Gradient Command Hero + Permission-Scoped Role Switcher */}
-      <div className="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 text-white shadow-lg shadow-indigo-950/10">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-indigo-500/20 blur-2xl" />
+      <div className="relative overflow-hidden rounded-2xl border border-[#C26D2D]/30 bg-gradient-to-r from-[#031F17] via-[#064E3B] to-[#08382B] p-5 text-[#FAF7F2] shadow-lg shadow-[#042F24]/15">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#B8652B]/25 blur-2xl" />
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-400/25">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C26D2D]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#F5D7BC] ring-1 ring-[#C26D2D]/35">
               <Activity className="h-3 w-3" aria-hidden="true" />
               <span>Role Workspace: {role.toUpperCase()} • {actor.permissions.length} Permissions</span>
             </div>
-            <h2 className="text-lg font-semibold tracking-tight">Dedicated Role Operations &amp; KPIs</h2>
-            <p className="text-xs text-slate-300">
+            <h2 className="text-lg font-semibold tracking-tight text-[#FFFDF9]">Dedicated Role Operations &amp; KPIs</h2>
+            <p className="text-xs text-[#D2E3DC]">
               Showing live metrics and workflows authorized for your assigned role.
             </p>
           </div>
@@ -421,9 +421,9 @@ export function DashboardWorkspace({
               <button
                 type="button"
                 onClick={() => onNavigate('po')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-[#FFFDF9] backdrop-blur-sm transition-colors hover:bg-white/20"
               >
-                <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                <Sparkles className="h-3 w-3 text-[#E8A878]" aria-hidden="true" />
                 <span>Purchase Orders</span>
               </button>
             )}
@@ -431,9 +431,9 @@ export function DashboardWorkspace({
               <button
                 type="button"
                 onClick={() => onNavigate('sales')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-[#FFFDF9] backdrop-blur-sm transition-colors hover:bg-white/20"
               >
-                <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                <Sparkles className="h-3 w-3 text-[#E8A878]" aria-hidden="true" />
                 <span>Sales &amp; Billing</span>
               </button>
             )}
@@ -441,9 +441,9 @@ export function DashboardWorkspace({
               <button
                 type="button"
                 onClick={() => onNavigate('operations')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-[#FFFDF9] backdrop-blur-sm transition-colors hover:bg-white/20"
               >
-                <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                <Sparkles className="h-3 w-3 text-[#E8A878]" aria-hidden="true" />
                 <span>Shop Floor</span>
               </button>
             )}
@@ -451,9 +451,9 @@ export function DashboardWorkspace({
               <button
                 type="button"
                 onClick={() => onNavigate('security')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-[#FFFDF9] backdrop-blur-sm transition-colors hover:bg-white/20"
               >
-                <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                <Sparkles className="h-3 w-3 text-[#E8A878]" aria-hidden="true" />
                 <span>Gate Entry</span>
               </button>
             )}
@@ -474,8 +474,8 @@ export function DashboardWorkspace({
               onClick={() => setRole(k)}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
                 role === k
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[#FFFDF9] text-[#064E3B] shadow-sm font-semibold'
+                  : 'text-[#D2E3DC] hover:bg-white/10 hover:text-[#FFFDF9]'
               }`}
             >
               {label}
@@ -494,23 +494,23 @@ export function DashboardWorkspace({
               key={kpi.label}
               type="button"
               onClick={kpi.onClick}
-              className="group relative flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-4 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
+              className="group relative flex flex-col justify-between rounded-xl border border-[#E5DDD0] bg-[#FFFDF9] p-4 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#B8652B] hover:shadow-md"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className={`flex h-9 w-9 items-center justify-center rounded-lg ring-1 ring-inset ${accent}`}>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <ArrowUpRight
-                  className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-indigo-500"
+                  className="h-4 w-4 text-[#D8C5B0] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#B8652B]"
                   aria-hidden="true"
                 />
               </div>
               <div className="mt-3">
-                <div className="text-xs font-medium text-slate-500">{kpi.label}</div>
-                <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-slate-900">
+                <div className="text-xs font-medium text-[#465952]">{kpi.label}</div>
+                <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-[#14241E]">
                   {kpi.value}
                 </div>
-                <div className="mt-1 text-[11px] font-medium tabular-nums text-slate-400">{kpi.sub}</div>
+                <div className="mt-1 text-[11px] font-medium tabular-nums text-[#7A8C84]">{kpi.sub}</div>
               </div>
             </button>
           );
@@ -527,31 +527,31 @@ export function DashboardWorkspace({
             <ResponsiveContainer width="100%" height="100%">
               {role === 'purchase' || role === 'production' || role === 'qc' || role === 'warehouse' || role === 'hr' || role === 'security' || role === 'employee' ? (
                 <BarChart data={primaryChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5DDD0" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#465952' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: '#465952' }} axisLine={false} tickLine={false} />
                   <Tooltip />
-                  <Bar dataKey="value" fill="#4F46E5" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="value" fill="#065F46" radius={[8, 8, 0, 0]} />
                 </BarChart>
               ) : (
                 <AreaChart data={primaryChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="erpIndigoGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.02} />
+                    <linearGradient id="erpEmeraldGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#047857" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#C26D2D" stopOpacity={0.04} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5DDD0" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#465952' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: '#465952' }} axisLine={false} tickLine={false} />
                   <Tooltip />
                   <Area
                     type="monotone"
                     dataKey="value"
-                    stroke="#4F46E5"
+                    stroke="#047857"
                     strokeWidth={2.5}
                     fillOpacity={1}
-                    fill="url(#erpIndigoGrad)"
+                    fill="url(#erpEmeraldGrad)"
                   />
                 </AreaChart>
               )}
@@ -572,21 +572,21 @@ export function DashboardWorkspace({
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-2 space-y-2 border-t border-slate-100 pt-3 text-xs">
+          <div className="mt-2 space-y-2 border-t border-[#E5DDD0] pt-3 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-600">Pending Approvals</span>
+              <span className="text-[#465952]">Pending Approvals</span>
               <button
                 type="button"
                 onClick={() => onNavigate('approvals')}
-                className="font-semibold text-indigo-600 hover:underline"
+                className="font-semibold text-[#9A4D1A] hover:underline"
               >
                 {pendingApprovals > 0 ? `${pendingApprovals} waiting →` : 'All caught up ✓'}
               </button>
             </div>
             {canParties && (
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">Active Parties</span>
-                <span className="font-semibold tabular-nums text-slate-900">{parties.length}</span>
+                <span className="text-[#465952]">Active Parties</span>
+                <span className="font-semibold tabular-nums text-[#14241E]">{parties.length}</span>
               </div>
             )}
           </div>
@@ -603,24 +603,24 @@ export function DashboardWorkspace({
                 <button
                   type="button"
                   onClick={() => onNavigate('po')}
-                  className="text-xs font-medium text-indigo-600 hover:underline"
+                  className="text-xs font-medium text-[#9A4D1A] hover:underline"
                 >
                   View all →
                 </button>
               }
             >
               {pos.length === 0 ? (
-                <p className="text-sm text-slate-500">No purchase orders recorded yet.</p>
+                <p className="text-sm text-[#465952]">No purchase orders recorded yet.</p>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-[#E5DDD0]/60">
                   {pos.slice(0, 5).map((po) => (
                     <div key={po.id} className="flex items-center justify-between py-2.5 text-sm">
                       <div>
-                        <div className="font-medium text-slate-900">{po.documentNumber ?? po.draftNumber ?? po.id.slice(0, 8)}</div>
-                        <div className="text-xs text-slate-400">Procurement Order</div>
+                        <div className="font-medium text-[#14241E]">{po.documentNumber ?? po.draftNumber ?? po.id.slice(0, 8)}</div>
+                        <div className="text-xs text-[#7A8C84]">Procurement Order</div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-semibold tabular-nums text-slate-800">{Number(po.totalAmount || 0).toLocaleString()}</span>
+                        <span className="font-semibold tabular-nums text-[#14241E]">{Number(po.totalAmount || 0).toLocaleString()}</span>
                         <StatusBadge status={po.status as StatusKind} />
                       </div>
                     </div>
@@ -637,26 +637,26 @@ export function DashboardWorkspace({
                 <button
                   type="button"
                   onClick={() => onNavigate('sales')}
-                  className="text-xs font-medium text-indigo-600 hover:underline"
+                  className="text-xs font-medium text-[#9A4D1A] hover:underline"
                 >
                   View all →
                 </button>
               }
             >
               {invoices.length === 0 ? (
-                <p className="text-sm text-slate-500">No sales invoices posted yet.</p>
+                <p className="text-sm text-[#465952]">No sales invoices posted yet.</p>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-[#E5DDD0]/60">
                   {invoices.slice(0, 5).map((inv) => (
                     <div key={inv.id} className="flex items-center justify-between py-2.5 text-sm">
                       <div>
-                        <div className="font-medium text-slate-900">{inv.documentNumber}</div>
-                        <div className="text-xs text-slate-400">
+                        <div className="font-medium text-[#14241E]">{inv.documentNumber}</div>
+                        <div className="text-xs text-[#7A8C84]">
                           Collected: {Number(inv.paidAmount || 0).toLocaleString()}
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-semibold tabular-nums text-slate-800">{Number(inv.totalAmount || 0).toLocaleString()}</span>
+                        <span className="font-semibold tabular-nums text-[#14241E]">{Number(inv.totalAmount || 0).toLocaleString()}</span>
                         <StatusBadge status={inv.status as StatusKind} />
                       </div>
                     </div>

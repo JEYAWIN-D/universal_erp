@@ -292,30 +292,30 @@ function AuthenticatedShell({
   const activeNavMeta = TENANT_NAV_ITEMS.find((i) => i.key === activeView);
 
   return (
-    <div className={`flex min-h-screen ${theme === 'dark' ? 'dark bg-slate-950 text-slate-100' : 'bg-[#F8FAFC] text-[#0F172A]'}`}>
+    <div className={`flex min-h-screen ${theme === 'dark' ? 'dark bg-[#071511] text-[#F5EFE6]' : 'bg-[#FAF7F2] text-[#14241E]'}`}>
       {mobileNavOpen && (
         <button
           type="button"
           aria-label="Close navigation menu"
           onClick={() => setMobileNavOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden"
+          className="fixed inset-0 z-30 bg-[#042F24]/50 lg:hidden"
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-slate-200 bg-white transition-all lg:static ${
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-[#E5DDD0] bg-[#FFFDF9] transition-all lg:static ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${sidebarCollapsed ? 'w-64 lg:w-16' : 'w-64'}`}
         aria-label="Main navigation"
       >
-        <div className="flex h-15 items-center justify-between border-b border-slate-100 px-3.5">
+        <div className="flex h-15 items-center justify-between border-b border-[#E5DDD0]/70 px-3.5">
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-xs font-bold text-white shadow-sm shadow-indigo-600/25">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#065F46] to-[#064E3B] text-xs font-bold text-[#FFFDF9] shadow-sm shadow-[#064E3B]/25">
                 UE
               </div>
               <div>
-                <div className="text-sm font-bold tracking-tight text-slate-900">Universal ERP</div>
-                <div className="text-[10px] font-medium text-slate-400">Manufacturing Suite</div>
+                <div className="text-sm font-bold tracking-tight text-[#14241E]">Universal ERP</div>
+                <div className="text-[10px] font-medium text-[#7A8C84]">Manufacturing Suite</div>
               </div>
             </div>
           )}
@@ -323,22 +323,22 @@ function AuthenticatedShell({
             type="button"
             onClick={toggleSidebar}
             aria-label="Toggle sidebar"
-            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="rounded-lg p-1.5 text-[#465952] transition-colors hover:bg-[#F4EFE6] hover:text-[#14241E]"
           >
             <Menu className="h-4 w-4" />
           </button>
         </div>
 
         {!sidebarCollapsed && (
-          <div className="border-b border-slate-100 p-2.5">
+          <div className="border-b border-[#E5DDD0]/70 p-2.5">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#7A8C84]" aria-hidden="true" />
               <input
                 value={navSearch}
                 onChange={(e) => setNavSearch(e.target.value)}
                 placeholder="Filter modules..."
                 aria-label="Filter navigation modules"
-                className="w-full rounded-[6px] border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1F4E9D] focus:bg-white focus:outline-none"
+                className="w-full rounded-[6px] border border-[#E5DDD0] bg-[#FAF7F2] py-1.5 pl-8 pr-2 text-xs text-[#14241E] placeholder:text-[#7A8C84] focus:border-[#B8652B] focus:bg-[#FFFDF9] focus:outline-none"
               />
             </div>
           </div>
@@ -384,7 +384,7 @@ function AuthenticatedShell({
                           key={`recent-${meta.key}`}
                           type="button"
                           onClick={() => navigateTo(meta.key)}
-                          className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-200"
+                          className="rounded bg-[#F4EFE6] px-2 py-0.5 text-[11px] font-medium text-[#465952] hover:bg-[#FDF4EC] hover:text-[#9A4D1A]"
                         >
                           {meta.label.split(' ')[0]}
                         </button>
@@ -439,13 +439,13 @@ function AuthenticatedShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-15 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-3 backdrop-blur-md sm:px-4 lg:px-6">
+        <header className="sticky top-0 z-20 flex h-15 items-center justify-between gap-2 border-b border-[#E5DDD0]/85 bg-[#FFFDF9]/85 px-3 backdrop-blur-md sm:px-4 lg:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-[6px] border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:hidden"
+              className="rounded-[6px] border border-[#E5DDD0] p-1.5 text-[#465952] hover:bg-[#F4EFE6] lg:hidden"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -455,7 +455,7 @@ function AuthenticatedShell({
                   aria-label="Active Company"
                   value={selectedCompany?.id ?? ''}
                   onChange={(e) => setActiveCompanyId(e.target.value)}
-                  className="rounded-[6px] border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700"
+                  className="rounded-[6px] border border-[#E5DDD0] bg-[#FAF7F2] px-2 py-1 text-xs font-medium text-[#14241E]"
                 >
                   {companies.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -468,7 +468,7 @@ function AuthenticatedShell({
                     aria-label="Active Branch"
                     value={selectedBranch?.id ?? ''}
                     onChange={(e) => setActiveBranchId(e.target.value)}
-                    className="rounded-[6px] border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"
+                    className="rounded-[6px] border border-[#E5DDD0] bg-[#FAF7F2] px-2 py-1 text-xs text-[#14241E]"
                   >
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -483,11 +483,11 @@ function AuthenticatedShell({
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="inline-flex items-center gap-2 rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100"
+              className="inline-flex items-center gap-2 rounded-[6px] border border-[#E5DDD0] bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#465952] hover:bg-[#F4EFE6]"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Search or jump…</span>
-              <kbd className="rounded border border-slate-300 bg-white px-1 text-[10px]">Ctrl+K</kbd>
+              <kbd className="rounded border border-[#D8C5B0] bg-[#FFFDF9] px-1 text-[10px]">Ctrl+K</kbd>
             </button>
 
             {session.mode === 'tenant' && (
@@ -495,7 +495,7 @@ function AuthenticatedShell({
                 <button
                   type="button"
                   onClick={() => setQuickCreateOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm shadow-indigo-600/20 transition-all hover:from-indigo-700 hover:to-blue-700"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#B8652B] to-[#9A4D1A] px-3 py-1.5 text-xs font-medium text-[#FFFDF9] shadow-sm shadow-[#9A4D1A]/20 transition-all hover:from-[#C26D2D] hover:to-[#8A4214]"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Quick Create</span>
@@ -773,8 +773,8 @@ function NavBtn({
     <div
       className={`group flex items-center rounded-lg transition-colors ${
         active
-          ? 'bg-indigo-50/90 text-indigo-700 ring-1 ring-indigo-600/15'
-          : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+          ? 'bg-[#FDF4EC] text-[#064E3B] ring-1 ring-[#B8652B]/25'
+          : 'text-[#465952] hover:bg-[#F4EFE6]/80 hover:text-[#14241E]'
       }`}
     >
       <button
@@ -784,7 +784,7 @@ function NavBtn({
           active ? 'font-semibold' : 'font-medium'
         }`}
       >
-        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'}`} aria-hidden="true" />
+        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#B8652B]' : 'text-[#7A8C84] group-hover:text-[#465952]'}`} aria-hidden="true" />
         {!collapsed && <span className="truncate">{label}</span>}
       </button>
       {!collapsed && (
@@ -793,7 +793,7 @@ function NavBtn({
           onClick={onToggleFavorite}
           aria-label={isFavorite ? `Remove ${label} from favorites` : `Add ${label} to favorites`}
           className={`mr-1.5 rounded p-1 ${
-            isFavorite ? 'text-amber-500' : 'text-slate-300 opacity-0 group-hover:opacity-100 hover:text-amber-500'
+            isFavorite ? 'text-[#B8652B]' : 'text-[#D8C5B0] opacity-0 group-hover:opacity-100 hover:text-[#B8652B]'
           }`}
         >
           <Star className="h-3 w-3" fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />

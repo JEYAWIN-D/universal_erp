@@ -187,7 +187,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {scales.map((s) => (
               <span key={s.id} className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800">
-                <Scale className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                <Scale className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                 {s.code} — {s.name} ({s.capacityKg} {s.unitCode})
               </span>
             ))}

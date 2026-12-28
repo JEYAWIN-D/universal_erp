@@ -117,13 +117,13 @@ export function SalesWorkspace({ token }: { token: string }) {
                 onClick={() => setActiveTab(s.key)}
                 className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm'
+                    ? 'bg-emerald-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
-                    isActive ? 'bg-white text-indigo-600' : 'bg-slate-200 text-slate-700'
+                    isActive ? 'bg-white text-emerald-600' : 'bg-slate-200 text-slate-700'
                   }`}
                 >
                   {s.step}

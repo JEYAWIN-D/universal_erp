@@ -110,7 +110,7 @@ export function HrmsWorkspace({ token }: { token: string }) {
             onClick={() => setActiveTab(tabKey)}
             className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               activeTab === tabKey
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-emerald-600 text-white'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >

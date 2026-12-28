@@ -259,7 +259,7 @@ export function MrpAndExecutionTab({ token }: { token: string }) {
             {logs.map((l) => (
               <div key={l.id} className="flex flex-wrap items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <Layers className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                  <Layers className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                   <span className="font-medium text-slate-900">
                     Seq #{l.routingSeqNo}: {l.operationName}
                   </span>

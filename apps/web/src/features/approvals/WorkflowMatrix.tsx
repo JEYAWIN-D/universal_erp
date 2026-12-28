@@ -230,7 +230,7 @@ export function WorkflowMatrix({ token }: { token: string }) {
                       checked={rule.makerChecker}
                       onChange={(e) => updateRule(idx, { makerChecker: e.target.checked })}
                     />
-                    <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                     <span>Maker-Checker</span>
                   </label>
                   <button
@@ -252,7 +252,7 @@ export function WorkflowMatrix({ token }: { token: string }) {
                   <button
                     type="button"
                     onClick={() => addStep(idx)}
-                    className="text-xs font-medium text-indigo-600 hover:underline"
+                    className="text-xs font-medium text-emerald-600 hover:underline"
                   >
                     + Add Step
                   </button>

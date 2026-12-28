@@ -201,7 +201,7 @@ export function FinanceWorkspace({ token }: { token: string }) {
               type="button"
               onClick={() => setTab(tKey)}
               className={`rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
-                tab === tKey ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-700'
+                tab === tKey ? 'bg-emerald-600 text-white' : 'border border-slate-200 bg-white text-slate-700'
               }`}
             >
               {tKey.replace('-', ' ')}

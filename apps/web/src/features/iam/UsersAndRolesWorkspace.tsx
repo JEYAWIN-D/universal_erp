@@ -422,7 +422,7 @@ export function UsersAndRolesWorkspace({ token }: { token: string }) {
                   type="button"
                   onClick={() => setSelectedRoleId(r.id)}
                   className={`w-full rounded-lg border p-3 text-left transition-colors ${
-                    activeRole?.id === r.id ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 hover:bg-slate-50'
+                    activeRole?.id === r.id ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -519,7 +519,7 @@ export function UsersAndRolesWorkspace({ token }: { token: string }) {
                   </div>
                   <div>
                     <span className="font-semibold text-slate-700">Approval Limit:</span>{' '}
-                    <span className="font-mono font-bold text-indigo-700">
+                    <span className="font-mono font-bold text-emerald-700">
                       {effectiveAccessQuery.data.data.maxApprovalAmount ?? 'Unlimited'}
                     </span>{' '}
                     • Scope: <strong>{effectiveAccessQuery.data.data.recordScope}</strong>
