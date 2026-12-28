@@ -2,6 +2,7 @@
  * seed:rbac — Idempotent Banking-Grade Departmental Role Templates
  */
 import { PrismaClient } from '@prisma/client';
+import * as argon2 from 'argon2';
 import { newUuidV7 } from '../index.js';
 import { REFERENCE_ROLE_TEMPLATES } from './reference.js';
 
@@ -311,6 +312,68 @@ export async function runRbacRolesSeed() {
       });
     }
     console.log(`Seeded ${DEPARTMENT_ROLES.length} banking-grade departmental roles.`);
+
+    const ROLE_USER_EMAILS: Record<string, string> = {
+      MD: 'md@dasaerp.com',
+      CEO: 'ceo@dasaerp.com',
+      COO: 'coo@dasaerp.com',
+      CFO: 'cfo@dasaerp.com',
+      CTO_IT_ADMIN: 'cto@dasaerp.com',
+      HR_MANAGER: 'hr@dasaerp.com',
+      PURCHASE_MANAGER: 'purchase.mgr@dasaerp.com',
+      PURCHASE_EXECUTIVE: 'purchase.exec@dasaerp.com',
+      WAREHOUSE_MANAGER: 'warehouse@dasaerp.com',
+      STOREKEEPER: 'storekeeper@dasaerp.com',
+      PRODUCTION_MANAGER: 'production@dasaerp.com',
+      QC_MANAGER: 'qc@dasaerp.com',
+      SALES_MANAGER: 'sales@dasaerp.com',
+      INTERNAL_AUDITOR: 'auditor@dasaerp.com',
+      RECEPTIONIST: 'reception@dasaerp.com',
+      EMPLOYEE_ESS: 'employee@dasaerp.com',
+    };
+
+    const defaultPasswordHash = await argon2.hash('dasaerp', { type: argon2.argon2id });
+    for (const r of DEPARTMENT_ROLES) {
+      const email = ROLE_USER_EMAILS[r.code];
+      if (!email) continue;
+      const roleRow = await prisma.role.findUnique({
+        where: { tenantId_code: { tenantId: TENANT_ID, code: r.code } },
+      });
+      if (!roleRow) continue;
+
+      let user = await prisma.user.findFirst({ where: { tenantId: TENANT_ID, email } });
+      if (!user) {
+        user = await prisma.user.create({
+          data: {
+            id: newUuidV7(),
+            tenantId: TENANT_ID,
+            email,
+            fullName: r.name,
+            passwordHash: defaultPasswordHash,
+            isActive: true,
+            createdBy: SYSTEM_USER_ID,
+            updatedBy: SYSTEM_USER_ID,
+          },
+        });
+      }
+      await prisma.userRole.upsert({
+        where: { tenantId_userId_roleId: { tenantId: TENANT_ID, userId: user.id, roleId: roleRow.id } },
+        update: {},
+        create: { id: newUuidV7(), tenantId: TENANT_ID, userId: user.id, roleId: roleRow.id },
+      });
+      await prisma.userScope.upsert({
+        where: { tenantId_userId: { tenantId: TENANT_ID, userId: user.id } },
+        update: {},
+        create: {
+          id: newUuidV7(),
+          tenantId: TENANT_ID,
+          userId: user.id,
+          departmentCodesJson: [r.departmentCode],
+          updatedBy: SYSTEM_USER_ID,
+        },
+      });
+    }
+    console.log(`Seeded role-based login accounts (password: dasaerp) for all ${DEPARTMENT_ROLES.length} roles.`);
   } finally {
     await prisma.$disconnect();
   }
