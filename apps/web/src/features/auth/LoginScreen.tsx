@@ -16,8 +16,8 @@ export interface LoginSuccessPayload {
 }
 
 export function LoginScreen({ onSuccess }: { onSuccess: (payload: LoginSuccessPayload) => void }) {
-  const [email, setEmail] = useState('admin@nilgiri.example.com');
-  const [password, setPassword] = useState('Password123!');
+  const [email, setEmail] = useState('dasaerp@dasaerp.com');
+  const [password, setPassword] = useState('dasaerp');
   const [totpCode, setTotpCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

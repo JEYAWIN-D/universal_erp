@@ -20,7 +20,7 @@ export const moneySchema = z.object({
 export const loginSchema = z.object({
   tenantSlug: z.string().min(2).max(64).optional(),
   email: z.string().email(),
-  password: z.string().min(8),
+  password: z.string().min(6),
   totpCode: z.string().length(6).optional(),
   deviceName: z.string().min(1).max(100).default('Web Browser'),
 });

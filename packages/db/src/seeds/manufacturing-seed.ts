@@ -190,15 +190,15 @@ export async function runManufacturingSeed() {
         skipDuplicates: true,
       });
     }
-    const existingSecUser = await prisma.user.findFirst({ where: { tenantId: TENANT_ID, email: 'security.test@nilgiri.example.com' } });
+    const existingSecUser = await prisma.user.findFirst({ where: { tenantId: TENANT_ID, email: 'security@dasaerp.com' } });
     if (!existingSecUser) {
-      const passwordHash = await argon2.hash('Password123!', { type: argon2.argon2id });
+      const passwordHash = await argon2.hash('dasaerp', { type: argon2.argon2id });
       const secUserId = newUuidV7();
       await prisma.user.create({
         data: {
           id: secUserId,
           tenantId: TENANT_ID,
-          email: 'security.test@nilgiri.example.com',
+          email: 'security@dasaerp.com',
           fullName: 'Ramesh Babu (Security Test)',
           passwordHash,
           createdBy: SYSTEM_USER_ID,
@@ -211,17 +211,17 @@ export async function runManufacturingSeed() {
     }
 
     // Second Approver User for Segregation of Duties (SoD) testing
-    const existingApprover = await prisma.user.findFirst({ where: { tenantId: TENANT_ID, email: 'approver.test@nilgiri.example.com' } });
+    const existingApprover = await prisma.user.findFirst({ where: { tenantId: TENANT_ID, email: 'approver@dasaerp.com' } });
     if (!existingApprover) {
       const adminRole = await prisma.role.findFirst({ where: { tenantId: TENANT_ID, code: 'TENANT_ADMIN' } });
       if (adminRole) {
-        const passwordHash = await argon2.hash('Password123!', { type: argon2.argon2id });
+        const passwordHash = await argon2.hash('dasaerp', { type: argon2.argon2id });
         const appUserId = newUuidV7();
         await prisma.user.create({
           data: {
             id: appUserId,
             tenantId: TENANT_ID,
-            email: 'approver.test@nilgiri.example.com',
+            email: 'approver@dasaerp.com',
             fullName: 'Meenakshi Sundaram (CFO / Approver)',
             passwordHash,
             createdBy: SYSTEM_USER_ID,
