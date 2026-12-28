@@ -22,6 +22,7 @@
     "seed:reference": "tsx src/seeds/reference.ts",
     "seed:dev": "tsx src/seeds/dev.ts",
     "seed:manufacturing": "tsx src/seeds/manufacturing-seed.ts",
+    "seed:rbac": "tsx src/seeds/rbac-roles-seed.ts",
     "test": "vitest run"
   },
   "dependencies": {

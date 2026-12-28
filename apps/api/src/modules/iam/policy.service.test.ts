@@ -57,4 +57,32 @@ describe('PolicyService (RBAC, Maker-Checker, Approval Limits)', () => {
       }),
     ).not.toThrow();
   });
+
+  it('explains why access is allowed or denied', () => {
+    const denied = policy.evaluateAccess({
+      actor: baseActor,
+      permission: 'procurement.orders.purchase_order.approve',
+      documentCreatorId: 'user-1',
+    });
+    expect(denied.allowed).toBe(false);
+    expect(denied.policyRule).toBe('MAKER_CHECKER_VIOLATION');
+
+    const allowed = policy.evaluateAccess({
+      actor: baseActor,
+      permission: 'procurement.orders.purchase_order.create',
+    });
+    expect(allowed.allowed).toBe(true);
+    expect(allowed.policyRule).toBe('ALLOW');
+  });
+
+  it('detects toxic Segregation of Duties conflicts', () => {
+    const conflicts = policy.detectSodConflicts([
+      'procurement.orders.purchase_order.create',
+      'procurement.orders.purchase_order.approve',
+      'governance.auditor.engagement.signoff',
+      'finance.journals.journal_entry.post',
+    ]);
+    expect(conflicts.map((c) => c.code)).toContain('SOD_PO_MAKER_CHECKER');
+    expect(conflicts.map((c) => c.code)).toContain('SOD_AUDITOR_MUTATION');
+  });
 });

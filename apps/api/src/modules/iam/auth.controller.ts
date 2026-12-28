@@ -82,10 +82,69 @@ export class AuthController {
         }
       }
 
-      const permissions = Array.from(
-        new Set(user.userRoles.flatMap((ur) => ur.role.permissions.map((p) => p.permissionKey))),
-      );
-      const primaryRole = user.userRoles[0]?.role;
+      const now = new Date();
+      const activeRoles = user.userRoles.map((ur) => ur.role).filter((r) => r.isActive);
+      const allowSet = new Set<string>();
+      const denySet = new Set<string>();
+
+      for (const r of activeRoles) {
+        for (const p of r.permissions) {
+          if (p.effect === 'DENY') {
+            denySet.add(p.permissionKey);
+          } else {
+            allowSet.add(p.permissionKey);
+          }
+        }
+      }
+
+      const tempPerms = tx.temporaryPermission
+        ? await tx.temporaryPermission.findMany({
+            where: {
+              tenantId: tenant.id,
+              userId: user.id,
+              revokedAt: null,
+              startsAt: { lte: now },
+              expiresAt: { gt: now },
+            },
+          })
+        : [];
+      for (const tp of tempPerms) {
+        allowSet.add(tp.permissionKey);
+      }
+
+      const delegations = tx.approvalDelegation
+        ? await tx.approvalDelegation.findMany({
+            where: {
+              tenantId: tenant.id,
+              delegateId: user.id,
+              isActive: true,
+              startsAt: { lte: now },
+              endsAt: { gt: now },
+            },
+          })
+        : [];
+      if (delegations.length > 0) {
+        const delegatorIds = delegations.map((d) => d.delegatorId);
+        const delegatorRoles = await tx.userRole.findMany({
+          where: { tenantId: tenant.id, userId: { in: delegatorIds } },
+          include: { role: { include: { permissions: true } } },
+        });
+        for (const dr of delegatorRoles) {
+          for (const p of dr.role.permissions) {
+            if (p.effect !== 'DENY' && (p.permissionKey.endsWith('.approve') || p.permissionKey.endsWith('.approved'))) {
+              allowSet.add(p.permissionKey);
+            }
+          }
+        }
+      }
+
+      // Explicit DENY always overrides ALLOW
+      for (const d of denySet) {
+        allowSet.delete(d);
+      }
+
+      const permissions = Array.from(allowSet);
+      const primaryRole = activeRoles[0] ?? user.userRoles[0]?.role;
       const sessionId = newUuidV7();
       const familyId = newUuidV7();
       const rawRefresh = randomBytes(32).toString('hex');

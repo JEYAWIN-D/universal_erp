@@ -252,8 +252,12 @@ model Role {
   tenantId          String   @map("tenant_id") @db.Uuid
   code              String
   name              String
+  departmentCode    String?  @map("department_code")
+  description       String?
   recordScope       String   @default("COMPANY") @map("record_scope")
   maxApprovalAmount Decimal? @map("max_approval_amount") @db.Decimal(19, 4)
+  isSystem          Boolean  @default(false) @map("is_system")
+  isActive          Boolean  @default(true) @map("is_active")
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   createdBy         String   @map("created_by") @db.Uuid
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -274,6 +278,7 @@ model RolePermission {
   tenantId      String @map("tenant_id") @db.Uuid
   roleId        String @map("role_id") @db.Uuid
   permissionKey String @map("permission_key")
+  effect        String @default("ALLOW") // ALLOW | DENY
 
   role Role @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Cascade)
 
@@ -2724,5 +2729,63 @@ model PriceListItem {
 
   @@unique([tenantId, priceListId, itemId])
   @@map("price_list_items")
+  @@schema("app")
+}
+
+// ============================================================================
+// BANKING-GRADE RBAC: DATA SCOPES, DELEGATIONS & TEMPORARY PERMISSIONS
+// ============================================================================
+
+model UserScope {
+  id                 String   @id @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  companyIdsJson     Json     @default("[]") @map("company_ids_json")
+  factoryIdsJson     Json     @default("[]") @map("factory_ids_json")
+  departmentCodesJson Json    @default("[]") @map("department_codes_json")
+  warehouseIdsJson   Json     @default("[]") @map("warehouse_ids_json")
+  reportingManagerId String?  @map("reporting_manager_id") @db.Uuid
+  fieldAccessJson    Json     @default("{}") @map("field_access_json")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String   @map("updated_by") @db.Uuid
+
+  @@unique([tenantId, userId])
+  @@map("user_scopes")
+  @@schema("app")
+}
+
+model ApprovalDelegation {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  delegatorId String   @map("delegator_id") @db.Uuid
+  delegateId  String   @map("delegate_id") @db.Uuid
+  startsAt    DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime @map("ends_at") @db.Timestamptz(6)
+  maxAmount   Decimal? @map("max_amount") @db.Decimal(19, 4)
+  reason      String
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  @@index([tenantId, delegateId, isActive])
+  @@map("approval_delegations")
+  @@schema("app")
+}
+
+model TemporaryPermission {
+  id            String    @id @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  permissionKey String    @map("permission_key")
+  reason        String
+  isBreakGlass  Boolean   @default(false) @map("is_break_glass")
+  startsAt      DateTime  @map("starts_at") @db.Timestamptz(6)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  grantedBy     String    @map("granted_by") @db.Uuid
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantId, userId, expiresAt])
+  @@map("temporary_permissions")
   @@schema("app")
 }
