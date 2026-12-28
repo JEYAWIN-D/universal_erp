@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Card, PageHeader } from '@custom-erp/ui';
+import { Card, PageHeader, StatusBadge, type StatusKind } from '@custom-erp/ui';
 import {
   ShoppingCart,
   Receipt,
@@ -16,8 +16,24 @@ import {
   Shield,
   UserCheck,
   Wrench,
+  ArrowUpRight,
+  Sparkles,
+  Activity,
 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+} from 'recharts';
 import { apiFetch } from '../../lib/api.js';
 
 type DashboardRole =
@@ -32,20 +48,46 @@ type DashboardRole =
   | 'security'
   | 'employee';
 
+const ACCENT_CLASSES = [
+  'bg-indigo-50 text-indigo-600 ring-indigo-600/15',
+  'bg-emerald-50 text-emerald-600 ring-emerald-600/15',
+  'bg-sky-50 text-sky-600 ring-sky-600/15',
+  'bg-violet-50 text-violet-600 ring-violet-600/15',
+  'bg-amber-50 text-amber-600 ring-amber-600/15',
+  'bg-rose-50 text-rose-600 ring-rose-600/15',
+];
+
+const PIE_COLORS = ['#4F46E5', '#10B981', '#0EA5E9', '#F59E0B'];
+
 export function DashboardWorkspace({
   token,
   onNavigate,
 }: {
   token: string;
   onNavigate: (
-    view: 'po' | 'approvals' | 'sales' | 'hrms' | 'customers' | 'inventory' | 'operations' | 'vendors' | 'finance' | 'security' | 'workplacePlus',
+    view:
+      | 'po'
+      | 'approvals'
+      | 'sales'
+      | 'hrms'
+      | 'customers'
+      | 'inventory'
+      | 'operations'
+      | 'vendors'
+      | 'finance'
+      | 'security'
+      | 'workplacePlus',
   ) => void;
 }) {
   const [role, setRole] = useState<DashboardRole>('executive');
 
   const poQuery = useQuery({
     queryKey: ['purchase-orders', ''],
-    queryFn: () => apiFetch<Array<{ id: string; status: string; totalAmount: string }>>('/api/v1/purchase-orders', { token }),
+    queryFn: () =>
+      apiFetch<Array<{ id: string; documentNumber?: string | null; draftNumber?: string; status: string; totalAmount: string }>>(
+        '/api/v1/purchase-orders',
+        { token },
+      ),
     enabled: Boolean(token),
   });
   const inboxQuery = useQuery({
@@ -55,7 +97,11 @@ export function DashboardWorkspace({
   });
   const salesQuery = useQuery({
     queryKey: ['sales-invoices'],
-    queryFn: () => apiFetch<Array<{ id: string; totalAmount: string; paidAmount: string }>>('/api/v1/sales/invoices', { token }),
+    queryFn: () =>
+      apiFetch<Array<{ id: string; documentNumber: string; status: string; totalAmount: string; paidAmount: string }>>(
+        '/api/v1/sales/invoices',
+        { token },
+      ),
     enabled: Boolean(token),
   });
   const payrollQuery = useQuery({
@@ -96,7 +142,7 @@ export function DashboardWorkspace({
   });
   const journalsQuery = useQuery({
     queryKey: ['finance-journals-dash'],
-    queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/finance/journals', { token }),
+    queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/finance/journal-entries', { token }),
     enabled: Boolean(token && role === 'finance'),
   });
   const salesOrdersQuery = useQuery({
@@ -111,7 +157,7 @@ export function DashboardWorkspace({
   });
   const meetingsQuery = useQuery({
     queryKey: ['security-meetings-dash'],
-    queryFn: () => apiFetch<Array<{ id: string }>>('/api/v1/security/meetings', { token }),
+    queryFn: () => apiFetch<Array<{ id: string }>>('/api/v1/reception/bookings', { token }),
     enabled: Boolean(token && role === 'security'),
   });
   const helpdeskQuery = useQuery({
@@ -160,7 +206,7 @@ export function DashboardWorkspace({
   const execChartData = [
     { name: 'Sales Billed', value: Number(totalSalesRev.toFixed(2)) },
     { name: 'Collected', value: Number(totalCollected.toFixed(2)) },
-    { name: 'PO Commitments', value: Number(totalPoSpend.toFixed(2)) },
+    { name: 'PO Spend', value: Number(totalPoSpend.toFixed(2)) },
     { name: 'Payroll Net', value: Number(totalPayrollNet.toFixed(2)) },
   ];
 
@@ -171,11 +217,18 @@ export function DashboardWorkspace({
     { name: 'Posted', value: pos.filter((p) => p.status === 'POSTED').length },
   ];
 
+  const mixData = [
+    { name: 'Purchase Orders', value: Math.max(pos.length, 1) },
+    { name: 'Sales Invoices', value: Math.max(invoices.length, 1) },
+    { name: 'Stock Lots', value: Math.max(balances.length, 1) },
+    { name: 'Parties', value: Math.max(parties.length, 1) },
+  ];
+
   const roleCards = {
     executive: [
-      { label: 'Purchase Orders', value: pos.length, sub: `Total: ${totalPoSpend.toLocaleString()}`, icon: ShoppingCart, onClick: () => onNavigate('po') },
+      { label: 'Purchase Orders', value: pos.length, sub: `Spend: ${totalPoSpend.toLocaleString()}`, icon: ShoppingCart, onClick: () => onNavigate('po') },
       { label: 'Sales Invoices', value: invoices.length, sub: `Billed: ${totalSalesRev.toLocaleString()}`, icon: Receipt, onClick: () => onNavigate('sales') },
-      { label: 'Pending Approvals', value: pendingApprovals, sub: 'Waiting action', icon: Inbox, onClick: () => onNavigate('approvals') },
+      { label: 'Pending Approvals', value: pendingApprovals, sub: 'Awaiting action', icon: Inbox, onClick: () => onNavigate('approvals') },
       { label: 'Business Parties', value: parties.length, sub: 'Customers & Vendors', icon: Building2, onClick: () => onNavigate('customers') },
       { label: 'Stock Lots', value: balances.length, sub: 'Tracked balances', icon: Warehouse, onClick: () => onNavigate('inventory') },
       { label: 'Payroll Runs', value: payrollRuns.length, sub: `Net: ${totalPayrollNet.toLocaleString()}`, icon: Users, onClick: () => onNavigate('hrms') },
@@ -237,102 +290,262 @@ export function DashboardWorkspace({
   }[role];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
-        breadcrumbs={['Home', 'Role-Based Dashboards']}
+        breadcrumbs={['Home', 'Command Center']}
         title="Enterprise Role Dashboards"
-        description="Interactive live metrics computed from PostgreSQL transactions. Click any card to drill down."
-        actions={
-          <div className="flex max-w-full flex-wrap gap-1 rounded-[8px] border border-slate-200 bg-white p-1" role="tablist" aria-label="Dashboard role switcher">
+        description="Real-time operational telemetry computed directly from PostgreSQL transactions."
+      />
+
+      {/* Trendy Gradient Command Hero + Role Switcher */}
+      <div className="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 text-white shadow-lg shadow-indigo-950/10">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-indigo-500/20 blur-2xl" />
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-400/25">
+              <Activity className="h-3 w-3" aria-hidden="true" />
+              <span>Live ERP Pulse • PostgreSQL Synced</span>
+            </div>
+            <h2 className="text-lg font-semibold tracking-tight">Operations & Financial Overview</h2>
+            <p className="text-xs text-slate-300">
+              Switch perspectives by role or jump straight into high-frequency workflows.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
             {(
               [
-                ['executive', 'MD / Executive'],
-                ['finance', 'CFO / Finance'],
-                ['sales', 'Sales & CRM'],
-                ['purchase', 'Purchase'],
-                ['production', 'Production'],
-                ['warehouse', 'Warehouse'],
-                ['qc', 'QC & Maint'],
-                ['hr', 'HR & Payroll'],
-                ['security', 'Security & Front Office'],
-                ['employee', 'Employee ESS'],
-              ] as Array<[DashboardRole, string]>
-            ).map(([k, label]) => (
+                ['po', 'New PO'],
+                ['sales', 'Sales Order'],
+                ['operations', 'Shop Floor'],
+                ['security', 'Gate Entry'],
+              ] as const
+            ).map(([view, label]) => (
               <button
-                key={k}
+                key={view}
                 type="button"
-                role="tab"
-                aria-selected={role === k}
-                onClick={() => setRole(k)}
-                className={`rounded-[6px] px-3 py-1 text-xs font-medium ${
-                  role === k ? 'bg-[#1F4E9D] text-white' : 'text-slate-600 hover:bg-slate-100'
-                }`}
+                onClick={() => onNavigate(view)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
               >
-                {label}
+                <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                <span>{label}</span>
               </button>
             ))}
           </div>
-        }
-      />
+        </div>
 
+        <div
+          className="relative mt-4 flex max-w-full flex-wrap gap-1.5 rounded-xl bg-white/5 p-1.5 backdrop-blur-sm"
+          role="tablist"
+          aria-label="Dashboard role switcher"
+        >
+          {(
+            [
+              ['executive', 'MD / Executive'],
+              ['finance', 'CFO / Finance'],
+              ['sales', 'Sales & CRM'],
+              ['purchase', 'Purchase'],
+              ['production', 'Production'],
+              ['warehouse', 'Warehouse'],
+              ['qc', 'QC & Maint'],
+              ['hr', 'HR & Payroll'],
+              ['security', 'Security & Front Office'],
+              ['employee', 'Employee ESS'],
+            ] as Array<[DashboardRole, string]>
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={role === k}
+              onClick={() => setRole(k)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                role === k
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Modern Bento KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {roleCards.map((kpi) => {
+        {roleCards.map((kpi, idx) => {
           const Icon = kpi.icon;
+          const accent = ACCENT_CLASSES[idx % ACCENT_CLASSES.length]!;
           return (
             <button
               key={kpi.label}
               type="button"
               onClick={kpi.onClick}
-              className="rounded-[8px] border border-slate-200 bg-white p-4 text-left transition-all hover:border-[#1F4E9D] hover:shadow-sm"
+              className="group relative flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-4 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
             >
-              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>{kpi.label}</span>
-                <Icon className="h-4 w-4 text-[#1F4E9D]" aria-hidden="true" />
+              <div className="flex items-center justify-between gap-2">
+                <div className={`flex h-9 w-9 items-center justify-center rounded-lg ring-1 ring-inset ${accent}`}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <ArrowUpRight
+                  className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-indigo-500"
+                  aria-hidden="true"
+                />
               </div>
-              <div className="mt-2 text-2xl font-bold tabular-nums text-slate-900">{kpi.value}</div>
-              <div className="mt-0.5 text-[11px] tabular-nums text-slate-500">{kpi.sub}</div>
+              <div className="mt-3">
+                <div className="text-xs font-medium text-slate-500">{kpi.label}</div>
+                <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-slate-900">
+                  {kpi.value}
+                </div>
+                <div className="mt-1 text-[11px] font-medium tabular-nums text-slate-400">{kpi.sub}</div>
+              </div>
             </button>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* Multi-Chart Analytics + Action Center */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card
-          title={role === 'purchase' ? 'Purchase Order Status Breakdown (Live)' : 'Financial Activity Overview (Live DB Totals)'}
+          title={
+            role === 'purchase'
+              ? 'Purchase Order Pipeline Breakdown (Live)'
+              : 'Financial & Operational Pulse (Live DB Totals)'
+          }
           className="lg:col-span-2"
         >
-          <div className="h-64 w-full">
+          <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={role === 'purchase' ? poChartData : execChartData}
-                margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#475569' }} />
-                <YAxis tick={{ fontSize: 12, fill: '#475569' }} />
-                <Tooltip />
-                <Bar dataKey="value" fill="#1F4E9D" radius={[4, 4, 0, 0]} />
-              </BarChart>
+              {role === 'purchase' ? (
+                <BarChart data={poChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Bar dataKey="value" fill="#4F46E5" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              ) : (
+                <AreaChart data={execChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="erpIndigoGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Area
+                    type="monotone"
+                    dataKey="value"
+                    stroke="#4F46E5"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#erpIndigoGrad)"
+                  />
+                </AreaChart>
+              )}
             </ResponsiveContainer>
           </div>
         </Card>
 
-        <Card title="Needs Your Attention">
-          {pendingApprovals > 0 ? (
-            <div className="space-y-3 text-sm">
-              <p className="text-slate-700">
-                You have <strong className="text-[#1F4E9D]">{pendingApprovals}</strong> pending approval(s) waiting in your inbox.
-              </p>
+        <Card title="Record Mix & Action Center">
+          <div className="h-44 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={mixData} dataKey="value" nameKey="name" innerRadius={42} outerRadius={68} paddingAngle={4}>
+                  {mixData.map((entry, idx) => (
+                    <Cell key={entry.name} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-2 space-y-2 border-t border-slate-100 pt-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600">Pending Approvals</span>
               <button
                 type="button"
                 onClick={() => onNavigate('approvals')}
-                className="w-full rounded-[6px] bg-[#1F4E9D] px-3 py-2 text-xs font-medium text-white hover:bg-[#183E7E]"
+                className="font-semibold text-indigo-600 hover:underline"
               >
-                Open Approvals Inbox
+                {pendingApprovals > 0 ? `${pendingApprovals} waiting →` : 'All caught up ✓'}
               </button>
             </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600">Active Parties</span>
+              <span className="font-semibold tabular-nums text-slate-900">{parties.length}</span>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Live Recent Activity Feed */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Card
+          title="Recent Purchase Orders"
+          actions={
+            <button
+              type="button"
+              onClick={() => onNavigate('po')}
+              className="text-xs font-medium text-indigo-600 hover:underline"
+            >
+              View all →
+            </button>
+          }
+        >
+          {pos.length === 0 ? (
+            <p className="text-sm text-slate-500">No purchase orders recorded yet.</p>
           ) : (
-            <p className="text-sm text-slate-500">All approval items are up to date. No pending actions.</p>
+            <div className="divide-y divide-slate-100">
+              {pos.slice(0, 5).map((po) => (
+                <div key={po.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <div>
+                    <div className="font-medium text-slate-900">{po.documentNumber ?? po.draftNumber ?? po.id.slice(0, 8)}</div>
+                    <div className="text-xs text-slate-400">Procurement Order</div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold tabular-nums text-slate-800">{Number(po.totalAmount || 0).toLocaleString()}</span>
+                    <StatusBadge status={po.status as StatusKind} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card
+          title="Recent Sales Invoices"
+          actions={
+            <button
+              type="button"
+              onClick={() => onNavigate('sales')}
+              className="text-xs font-medium text-indigo-600 hover:underline"
+            >
+              View all →
+            </button>
+          }
+        >
+          {invoices.length === 0 ? (
+            <p className="text-sm text-slate-500">No sales invoices posted yet.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {invoices.slice(0, 5).map((inv) => (
+                <div key={inv.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <div>
+                    <div className="font-medium text-slate-900">{inv.documentNumber}</div>
+                    <div className="text-xs text-slate-400">
+                      Collected: {Number(inv.paidAmount || 0).toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold tabular-nums text-slate-800">{Number(inv.totalAmount || 0).toLocaleString()}</span>
+                    <StatusBadge status={inv.status as StatusKind} />
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </Card>
       </div>

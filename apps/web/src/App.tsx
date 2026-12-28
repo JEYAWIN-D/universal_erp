@@ -299,22 +299,23 @@ function AuthenticatedShell({
         } ${sidebarCollapsed ? 'w-64 lg:w-16' : 'w-64'}`}
         aria-label="Main navigation"
       >
-        <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3.5">
+        <div className="flex h-15 items-center justify-between border-b border-slate-100 px-3.5">
           {!sidebarCollapsed && (
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#1F4E9D] text-xs font-bold text-white">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-xs font-bold text-white shadow-sm shadow-indigo-600/25">
                 UE
               </div>
-              <span className="text-sm font-bold tracking-tight text-slate-900">
-                Universal ERP
-              </span>
+              <div>
+                <div className="text-sm font-bold tracking-tight text-slate-900">Universal ERP</div>
+                <div className="text-[10px] font-medium text-slate-400">Manufacturing Suite</div>
+              </div>
             </div>
           )}
           <button
             type="button"
             onClick={toggleSidebar}
             aria-label="Toggle sidebar"
-            className="rounded p-1.5 text-slate-600 hover:bg-slate-100"
+            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <Menu className="h-4 w-4" />
           </button>
@@ -427,7 +428,7 @@ function AuthenticatedShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-4 lg:px-6">
+        <header className="sticky top-0 z-20 flex h-15 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-3 backdrop-blur-md sm:px-4 lg:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -483,7 +484,7 @@ function AuthenticatedShell({
                 <button
                   type="button"
                   onClick={() => setQuickCreateOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#1F4E9D] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#183E7E]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm shadow-indigo-600/20 transition-all hover:from-indigo-700 hover:to-blue-700"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Quick Create</span>
@@ -757,18 +758,20 @@ function NavBtn({
 }) {
   return (
     <div
-      className={`group flex items-center rounded-[6px] ${
-        active ? 'bg-[#EBF1FA] text-[#1F4E9D]' : 'text-slate-700 hover:bg-slate-100'
+      className={`group flex items-center rounded-lg transition-colors ${
+        active
+          ? 'bg-indigo-50/90 text-indigo-700 ring-1 ring-indigo-600/15'
+          : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
       }`}
     >
       <button
         type="button"
         onClick={onClick}
-        className={`flex flex-1 items-center gap-2.5 px-2.5 py-1.5 text-left text-xs ${
+        className={`flex flex-1 items-center gap-2.5 px-2.5 py-2 text-left text-xs ${
           active ? 'font-semibold' : 'font-medium'
         }`}
       >
-        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'}`} aria-hidden="true" />
         {!collapsed && <span className="truncate">{label}</span>}
       </button>
       {!collapsed && (
