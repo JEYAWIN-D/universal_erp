@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import type { AuthenticatedActor } from '@custom-erp/shared-types';
-import { DocumentStudioService } from './document-studio.service.js';
+import { DocumentStudioService, type TemplateInput } from './document-studio.service.js';
 
 interface AuthenticatedRequest extends Request {
   actor: AuthenticatedActor;
@@ -21,20 +21,25 @@ export class DocumentStudioController {
   }
 
   @Post('templates')
-  async createTemplate(
-    @Req() req: AuthenticatedRequest,
-    @Body()
-    body: {
-      code: string;
-      name: string;
-      category: string;
-      language?: 'en' | 'ta';
-      pageSize?: 'A4' | 'A5' | 'THERMAL_80MM';
-      htmlTemplate: string;
-    },
-  ) {
+  async createTemplate(@Req() req: AuthenticatedRequest, @Body() body: TemplateInput) {
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     return { data: await this.studio.createTemplate(req.actor, body, requestId), meta: { requestId } };
+  }
+
+  @Put('templates/:id')
+  async updateTemplate(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: Partial<TemplateInput>,
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.studio.updateTemplate(req.actor, id, body, requestId), meta: { requestId } };
+  }
+
+  @Delete('templates/:id')
+  async deleteTemplate(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.studio.deleteTemplate(req.actor, id, requestId), meta: { requestId } };
   }
 
   @Get('generated')
