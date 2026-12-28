@@ -15,6 +15,28 @@ export interface LoginSuccessPayload {
   mode: 'tenant';
 }
 
+const ROLE_QUICK_LOGINS = [
+  { label: 'Primary Admin (TENANT_ADMIN)', email: 'dasaerp@dasaerp.com' },
+  { label: 'Second Approver / SoD (TENANT_ADMIN)', email: 'approver@dasaerp.com' },
+  { label: 'Managing Director (MD)', email: 'md@dasaerp.com' },
+  { label: 'Chief Executive Officer (CEO)', email: 'ceo@dasaerp.com' },
+  { label: 'Chief Financial Officer (CFO)', email: 'cfo@dasaerp.com' },
+  { label: 'Chief Operating Officer (COO)', email: 'coo@dasaerp.com' },
+  { label: 'CTO / IT Administrator', email: 'cto@dasaerp.com' },
+  { label: 'HR Manager', email: 'hr@dasaerp.com' },
+  { label: 'Purchase Manager', email: 'purchase.mgr@dasaerp.com' },
+  { label: 'Purchase Executive', email: 'purchase.exec@dasaerp.com' },
+  { label: 'Warehouse Manager', email: 'warehouse@dasaerp.com' },
+  { label: 'Storekeeper', email: 'storekeeper@dasaerp.com' },
+  { label: 'Production Manager', email: 'production@dasaerp.com' },
+  { label: 'Quality Control Manager', email: 'qc@dasaerp.com' },
+  { label: 'Sales Manager', email: 'sales@dasaerp.com' },
+  { label: 'Internal Auditor (Read-Only)', email: 'auditor@dasaerp.com' },
+  { label: 'Receptionist & Front Office', email: 'reception@dasaerp.com' },
+  { label: 'Security & Gate Officer', email: 'security@dasaerp.com' },
+  { label: 'Employee Self-Service', email: 'employee@dasaerp.com' },
+];
+
 export function LoginScreen({ onSuccess }: { onSuccess: (payload: LoginSuccessPayload) => void }) {
   const [email, setEmail] = useState('dasaerp@dasaerp.com');
   const [password, setPassword] = useState('dasaerp');
@@ -126,6 +148,27 @@ export function LoginScreen({ onSuccess }: { onSuccess: (payload: LoginSuccessPa
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="quick-role" className="block text-xs font-semibold text-slate-700">
+                  Quick Role Selector
+                </label>
+                <select
+                  id="quick-role"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setPassword('dasaerp');
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-indigo-200 bg-indigo-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-900 transition-colors focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                >
+                  {ROLE_QUICK_LOGINS.map((r) => (
+                    <option key={r.email} value={r.email}>
+                      {r.label} — {r.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label htmlFor="email" className="block text-xs font-semibold text-slate-700">
                   Email
