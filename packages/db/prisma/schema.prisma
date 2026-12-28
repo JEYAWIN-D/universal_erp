@@ -2384,3 +2384,246 @@ model ProductionLabourLog {
   @@map("production_labour_logs")
   @@schema("app")
 }
+
+// ============================================================================
+// PHASE 1 (MASTER) — MULTI-FACTORY, CALENDAR ENGINE & TRACEABILITY CORE
+// ============================================================================
+
+model Factory {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  code         String
+  name         String
+  locationCode String   @map("location_code")
+  gstin        String?
+  address      String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, locationCode])
+  @@map("factories")
+  @@schema("app")
+}
+
+model CalendarEvent {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  factoryId     String?  @map("factory_id") @db.Uuid
+  departmentId  String?  @map("department_id") @db.Uuid
+  title         String
+  eventType     String   @map("event_type") // SHIFT, HOLIDAY, PO_DELIVERY, PRODUCTION, MAINTENANCE, CALIBRATION, QC, DISPATCH, PAYROLL, EXPIRY, MEETING
+  startAt       DateTime @map("start_at") @db.Timestamptz(6)
+  endAt         DateTime @map("end_at") @db.Timestamptz(6)
+  isAllDay      Boolean  @default(false) @map("is_all_day")
+  sourceDocType String?  @map("source_doc_type")
+  sourceDocId   String?  @map("source_doc_id") @db.Uuid
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantId, startAt, endAt])
+  @@map("calendar_events")
+  @@schema("app")
+}
+
+model TraceEvent {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  traceCode     String   @map("trace_code")
+  entityType    String   @map("entity_type")
+  entityId      String   @map("entity_id") @db.Uuid
+  batchNo       String?  @map("batch_no")
+  serialNo      String?  @map("serial_no")
+  action        String
+  factoryId     String?  @map("factory_id") @db.Uuid
+  locationCode  String?  @map("location_code")
+  qty           Decimal? @db.Decimal(18, 6)
+  uomCode       String?  @map("uom_code")
+  actorId       String   @map("actor_id") @db.Uuid
+  deviceTime    DateTime @default(now()) @map("device_time") @db.Timestamptz(6)
+  syncTime      DateTime @default(now()) @map("sync_time") @db.Timestamptz(6)
+
+  @@index([tenantId, traceCode])
+  @@index([tenantId, batchNo])
+  @@map("trace_events")
+  @@schema("app")
+}
+
+model TraceLink {
+  id              String   @id @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  parentTraceCode String   @map("parent_trace_code")
+  childTraceCode  String   @map("child_trace_code")
+  linkType        String   @map("link_type") // CONSUMED_BY, PRODUCED_FROM, PACKED_INTO, DISPATCHED_IN
+  qty             Decimal? @db.Decimal(18, 6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantId, parentTraceCode])
+  @@index([tenantId, childTraceCode])
+  @@map("trace_links")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 2 (MASTER) — SECURITY GATE, RECEPTION & DOCUMENT STUDIO
+// ============================================================================
+
+model GatePass {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  factoryId       String?   @map("factory_id") @db.Uuid
+  passNumber      String    @map("pass_number")
+  passType        String    @map("pass_type") // VISITOR, EMPLOYEE, VEHICLE, MATERIAL_RETURNABLE, MATERIAL_NON_RETURNABLE
+  direction       String    @default("INWARD") // INWARD, OUTWARD
+  subjectName     String    @map("subject_name")
+  mobile          String?
+  organization    String?
+  purpose         String?
+  hostEmployeeId  String?   @map("host_employee_id") @db.Uuid
+  vehicleNo       String?   @map("vehicle_no")
+  materialSummary String?   @map("material_summary")
+  qty             Decimal?  @db.Decimal(18, 6)
+  uomCode         String?   @map("uom_code")
+  dueReturnAt     DateTime? @map("due_return_at") @db.Timestamptz(6)
+  qrToken         String    @map("qr_token")
+  status          String    @default("INSIDE") // PENDING_APPROVAL, INSIDE, EXITED, RETURNED, CANCELLED
+  entryAt         DateTime  @default(now()) @map("entry_at") @db.Timestamptz(6)
+  exitAt          DateTime? @map("exit_at") @db.Timestamptz(6)
+  verifiedBy      String    @map("verified_by") @db.Uuid
+
+  @@unique([tenantId, passNumber])
+  @@index([tenantId, passType, status])
+  @@map("gate_passes")
+  @@schema("app")
+}
+
+model MeetingRoomBooking {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  roomCode    String   @map("room_code")
+  roomName    String   @map("room_name")
+  title       String
+  organizerId String   @map("organizer_id") @db.Uuid
+  startAt     DateTime @map("start_at") @db.Timestamptz(6)
+  endAt       DateTime @map("end_at") @db.Timestamptz(6)
+  status      String   @default("CONFIRMED") // CONFIRMED, CANCELLED
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantId, roomCode, startAt, endAt])
+  @@map("meeting_room_bookings")
+  @@schema("app")
+}
+
+model DocumentTemplate {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  code         String
+  name         String
+  category     String   // SECURITY, HRMS, PURCHASE, WEIGHBRIDGE, PRODUCTION, QC, DISPATCH, FINANCE
+  language     String   @default("en") // en, ta
+  pageSize     String   @default("A4") // A4, A5, THERMAL_80MM
+  htmlTemplate String   @map("html_template")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, code])
+  @@map("document_templates")
+  @@schema("app")
+}
+
+model GeneratedDocument {
+  id              String   @id @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  templateId      String   @map("template_id") @db.Uuid
+  documentNumber  String   @map("document_number")
+  sourceDocType   String   @map("source_doc_type")
+  sourceDocId     String?  @map("source_doc_id") @db.Uuid
+  renderedContent String   @map("rendered_content")
+  generatedBy     String   @map("generated_by") @db.Uuid
+  generatedAt     DateTime @default(now()) @map("generated_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, documentNumber])
+  @@index([tenantId, sourceDocType, sourceDocId])
+  @@map("generated_documents")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 3 (MASTER) — EHS SAFETY, UTILITIES, TRAINING, HELPDESK & ESS
+// ============================================================================
+
+model SafetyIncident {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  factoryId        String?   @map("factory_id") @db.Uuid
+  incidentNumber   String    @map("incident_number")
+  incidentType     String    @map("incident_type") // INCIDENT, NEAR_MISS, WORK_PERMIT, DRILL
+  severity         String    @default("LOW") // LOW, MEDIUM, HIGH, CRITICAL
+  title            String
+  description      String?
+  correctiveAction String?   @map("corrective_action")
+  status           String    @default("OPEN") // OPEN, INVESTIGATING, CLOSED
+  reportedBy       String    @map("reported_by") @db.Uuid
+  occurredAt       DateTime  @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  closedAt         DateTime? @map("closed_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, incidentNumber])
+  @@index([tenantId, status])
+  @@map("safety_incidents")
+  @@schema("app")
+}
+
+model UtilityMeterLog {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  factoryId    String?  @map("factory_id") @db.Uuid
+  meterCode    String   @map("meter_code")
+  meterType    String   @map("meter_type") // ELECTRICITY, WATER, STEAM, FUEL, GAS
+  readingValue Decimal  @map("reading_value") @db.Decimal(18, 4)
+  unitCode     String   @map("unit_code") // KWH, KL, KG, LTR
+  costAmount   Decimal  @default(0) @map("cost_amount") @db.Decimal(19, 4)
+  recordedAt   DateTime @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  recordedBy   String   @map("recorded_by") @db.Uuid
+
+  @@index([tenantId, meterCode, recordedAt])
+  @@map("utility_meter_logs")
+  @@schema("app")
+}
+
+model TrainingRecord {
+  id            String    @id @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  employeeId    String    @map("employee_id") @db.Uuid
+  courseName    String    @map("course_name")
+  certificateNo String?   @map("certificate_no")
+  machineId     String?   @map("machine_id") @db.Uuid
+  issuedAt      DateTime  @map("issued_at") @db.Timestamptz(6)
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
+  status        String    @default("VALID") // VALID, EXPIRING, EXPIRED
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantId, employeeId])
+  @@map("training_records")
+  @@schema("app")
+}
+
+model HelpdeskTicket {
+  id           String    @id @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  ticketNumber String    @map("ticket_number")
+  category     String    // IT, MAINTENANCE, HR, FACILITIES, SAFETY
+  priority     String    @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  subject      String
+  description  String?
+  requesterId  String    @map("requester_id") @db.Uuid
+  assigneeId   String?   @map("assignee_id") @db.Uuid
+  slaDueAt     DateTime? @map("sla_due_at") @db.Timestamptz(6)
+  status       String    @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, ticketNumber])
+  @@index([tenantId, status])
+  @@map("helpdesk_tickets")
+  @@schema("app")
+}

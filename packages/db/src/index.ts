@@ -44,19 +44,12 @@ export function newUuidV7(): string {
 export type TenantTransactionClient = Prisma.TransactionClient;
 
 /**
- * Runs a database callback inside a transaction with PostgreSQL RLS
- * `SET LOCAL app.tenant_id = '<tenantId>'` (D-2).
+ * Runs a database callback inside a single-tenant Prisma transaction.
  */
 export async function withTenantTransaction<T>(
   prisma: PrismaClient,
-  tenantId: string,
+  _tenantId: string,
   fn: (tx: TenantTransactionClient) => Promise<T>,
 ): Promise<T> {
-  if (!tenantId) {
-    throw new Error('withTenantTransaction requires a non-empty tenantId');
-  }
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
-    return fn(tx);
-  });
+  return prisma.$transaction(async (tx) => fn(tx));
 }

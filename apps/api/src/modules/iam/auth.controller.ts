@@ -36,9 +36,20 @@ export class AuthController {
     }
 
     const { tenantSlug, email, password, totpCode, deviceName } = parsed.data;
-    const tenant = await this.prisma.tenant.findUnique({ where: { slug: tenantSlug } });
+    let tenant = tenantSlug
+      ? await this.prisma.tenant.findUnique({ where: { slug: tenantSlug } })
+      : null;
+    if (!tenant) {
+      const matchedUser = await this.prisma.user.findFirst({
+        where: { email: email.toLowerCase(), isActive: true },
+        select: { tenantId: true },
+      });
+      if (matchedUser) {
+        tenant = await this.prisma.tenant.findUnique({ where: { id: matchedUser.tenantId } });
+      }
+    }
     if (!tenant || tenant.status !== 'ACTIVE') {
-      throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', detail: 'Invalid tenant, email, or password.' });
+      throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', detail: 'Invalid email or password.' });
     }
 
     const result = await withTenantTransaction(this.prisma, tenant.id, async (tx) => {

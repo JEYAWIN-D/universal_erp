@@ -18,7 +18,7 @@ export const moneySchema = z.object({
 });
 
 export const loginSchema = z.object({
-  tenantSlug: z.string().min(2).max(64),
+  tenantSlug: z.string().min(2).max(64).optional(),
   email: z.string().email(),
   password: z.string().min(8),
   totpCode: z.string().length(6).optional(),

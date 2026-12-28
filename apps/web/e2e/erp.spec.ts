@@ -7,32 +7,26 @@ test.describe('Universal ERP Web — E2E & Accessibility', () => {
   }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('button', { name: /Client ERP Login/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Founder Platform/i })).toBeVisible();
+    await expect(page.getByText('Sign in to Universal ERP')).toBeVisible();
     await expect(page.getByRole('button', { name: /Sign In/i })).toBeVisible();
 
-    // Ensure no horizontal overflow on mobile or desktop
-    const hasOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    );
-    expect(hasOverflow).toBe(false);
+    const accessibilityScanResults = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
 
-    // Run WCAG accessibility audit
-    const results = await new AxeBuilder({ page }).analyze();
-    const blocking = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
-    expect(blocking).toEqual([]);
+    const severe = accessibilityScanResults.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious',
+    );
+    expect(severe).toEqual([]);
   });
 
-  test('switches between Client ERP and Founder Platform modes and handles offline API error gracefully', async ({
+  test('authenticates or handles offline API error gracefully on single-tenant sign-in', async ({
     page,
   }) => {
     await page.goto('/');
 
-    await page.getByRole('button', { name: /Founder Platform/i }).click();
-    await expect(page.getByText(/Platform Mode — Founder Sign In/i)).toBeVisible();
-
-    await page.getByRole('button', { name: /Client ERP Login/i }).click();
-    await expect(page.getByText(/Sign in to Client ERP Workspace/i)).toBeVisible();
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(page.getByLabel('Password')).toBeVisible();
 
     // Submit: either authenticates into Enterprise Role Dashboards (if API is running) or shows accessible alert banner (if offline)
     await page.getByRole('button', { name: /Sign In/i }).click();

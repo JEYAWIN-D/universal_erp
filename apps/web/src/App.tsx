@@ -30,6 +30,14 @@ import {
   X,
   Sun,
   Moon,
+  Calendar as CalendarIcon,
+  GitBranch,
+  Wifi,
+  WifiOff,
+  RefreshCw,
+  Shield,
+  FileText,
+  Flame,
 } from 'lucide-react';
 import { PageHeader } from '@custom-erp/ui';
 import { useUiStore } from './store/ui.store.js';
@@ -38,7 +46,6 @@ import { LoginScreen, type LoginSuccessPayload } from './features/auth/LoginScre
 import { DashboardWorkspace } from './features/dashboard/DashboardWorkspace.js';
 import { PurchaseOrderWorkspace } from './features/procurement/PurchaseOrderWorkspace.js';
 import { ApprovalInbox } from './features/approvals/ApprovalInbox.js';
-import { FounderPanel } from './features/platform/FounderPanel.js';
 import { SetupWizard } from './features/setup/SetupWizard.js';
 import { FinanceWorkspace } from './features/finance/FinanceWorkspace.js';
 import { InventoryWorkspace } from './features/inventory/InventoryWorkspace.js';
@@ -51,6 +58,12 @@ import { WorkspaceModulesG1 } from './features/workspace-g1/WorkspaceModulesG1.j
 import { UsersAndRolesWorkspace } from './features/iam/UsersAndRolesWorkspace.js';
 import { PartyMasterWorkspace } from './features/masters/PartyMasterWorkspace.js';
 import { OrgMastersWorkspace } from './features/masters/OrgMastersWorkspace.js';
+import { CalendarWorkspace } from './features/calendar/CalendarWorkspace.js';
+import { TraceabilityWorkspace } from './features/trace/TraceabilityWorkspace.js';
+import { SecurityAndReceptionWorkspace } from './features/security/SecurityAndReceptionWorkspace.js';
+import { DocumentStudioWorkspace } from './features/documents/DocumentStudioWorkspace.js';
+import { WorkplacePlusWorkspace } from './features/workplace/WorkplacePlusWorkspace.js';
+import { flushOfflineQueue, getPendingSyncCount } from './offline/syncDb.js';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -82,8 +95,12 @@ export type ViewKey =
   | 'g1'
   | 'users'
   | 'orgMasters'
-  | 'setup'
-  | 'founder';
+  | 'calendar'
+  | 'trace'
+  | 'security'
+  | 'docStudio'
+  | 'workplacePlus'
+  | 'setup';
 
 interface NavItem {
   key: ViewKey;
@@ -95,6 +112,8 @@ interface NavItem {
 const TENANT_NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'Executive Dashboard', group: 'Core', icon: LayoutDashboard },
   { key: 'approvals', label: 'Approvals Inbox', group: 'Core', icon: Inbox },
+  { key: 'calendar', label: 'Calendar Engine', group: 'Core', icon: CalendarIcon },
+  { key: 'security', label: 'Security & Reception', group: 'Core', icon: Shield },
   { key: 'sales', label: 'Sales, Billing & CRM', group: 'Sales & CRM', icon: Receipt },
   { key: 'customers', label: 'Customers Master', group: 'Sales & CRM', icon: Building2 },
   { key: 'buyers', label: 'Buyers Master', group: 'Sales & CRM', icon: UserCheck },
@@ -102,10 +121,13 @@ const TENANT_NAV_ITEMS: NavItem[] = [
   { key: 'vendors', label: 'Vendors Master', group: 'Procurement', icon: Truck },
   { key: 'inventory', label: 'Inventory & Warehouse', group: 'Supply Chain', icon: Warehouse },
   { key: 'operations', label: 'Production, QC & Dispatch', group: 'Supply Chain', icon: Factory },
+  { key: 'trace', label: 'Genealogy & Trace', group: 'Supply Chain', icon: GitBranch },
   { key: 'g1', label: 'Projects, Expenses & Docs', group: 'Supply Chain', icon: Briefcase },
+  { key: 'workplacePlus', label: 'Safety, Utilities & ESS', group: 'Supply Chain', icon: Flame },
   { key: 'finance', label: 'Finance & Accounting', group: 'Finance & HR', icon: Landmark },
   { key: 'hrms', label: 'HRMS & Payroll', group: 'Finance & HR', icon: Users },
   { key: 'reports', label: 'Reports & BI', group: 'Governance & Admin', icon: BarChart3 },
+  { key: 'docStudio', label: 'Document Studio', group: 'Governance & Admin', icon: FileText },
   { key: 'auditor', label: 'Audit & Compliance', group: 'Governance & Admin', icon: ShieldCheck },
   { key: 'users', label: 'Users & RBAC', group: 'Governance & Admin', icon: UserCog },
   { key: 'orgMasters', label: 'Org & Item Masters', group: 'Governance & Admin', icon: Building2 },
@@ -138,15 +160,46 @@ function AuthenticatedShell({
     recordRecentView,
   } = useUiStore();
 
-  const [activeView, setActiveView] = useState<ViewKey>(
-    session.mode === 'platform' ? 'founder' : 'dashboard',
-  );
+  const [activeView, setActiveView] = useState<ViewKey>('dashboard');
   const [navSearch, setNavSearch] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  const [syncing, setSyncing] = useState(false);
+  const [pendingSync, setPendingSync] = useState(0);
+
+  async function runOfflineSync() {
+    if (!navigator.onLine || syncing) return;
+    setSyncing(true);
+    try {
+      await flushOfflineQueue(session.accessToken);
+      setPendingSync(await getPendingSyncCount());
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  useEffect(() => {
+    void getPendingSyncCount().then(setPendingSync).catch(() => {});
+    const onOnline = () => {
+      setIsOnline(true);
+      void runOfflineSync();
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    const interval = window.setInterval(() => {
+      if (navigator.onLine) void runOfflineSync();
+    }, 45000);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.clearInterval(interval);
+    };
+  }, [session.accessToken]);
 
   function navigateTo(view: ViewKey) {
     setActiveView(view);
@@ -233,15 +286,11 @@ function AuthenticatedShell({
         <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3.5">
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2">
-              <div
-                className={`flex h-7 w-7 items-center justify-center rounded-[6px] text-xs font-bold text-white ${
-                  session.mode === 'platform' ? 'bg-[#6D28D9]' : 'bg-[#1F4E9D]'
-                }`}
-              >
+              <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#1F4E9D] text-xs font-bold text-white">
                 UE
               </div>
               <span className="text-sm font-bold tracking-tight text-slate-900">
-                {session.mode === 'platform' ? 'Founder Platform' : 'Universal ERP'}
+                Universal ERP
               </span>
             </div>
           )}
@@ -255,7 +304,7 @@ function AuthenticatedShell({
           </button>
         </div>
 
-        {session.mode === 'tenant' && !sidebarCollapsed && (
+        {!sidebarCollapsed && (
           <div className="border-b border-slate-100 p-2.5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
@@ -271,17 +320,6 @@ function AuthenticatedShell({
         )}
 
         <nav className="flex-1 space-y-3 overflow-y-auto p-2">
-          {session.mode === 'platform' ? (
-            <NavBtn
-              icon={ShieldCheck}
-              label="Founder Control Panel"
-              active={activeView === 'founder'}
-              collapsed={sidebarCollapsed}
-              isFavorite={false}
-              onToggleFavorite={() => {}}
-              onClick={() => navigateTo('founder')}
-            />
-          ) : (
             <>
               {!sidebarCollapsed && favorites.length > 0 && !navSearch && (
                 <div className="space-y-0.5">
@@ -369,7 +407,6 @@ function AuthenticatedShell({
                 );
               })}
             </>
-          )}
         </nav>
       </aside>
 
@@ -455,6 +492,30 @@ function AuthenticatedShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void runOfflineSync()}
+              title="Click to sync offline queue now"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                !isOnline
+                  ? 'border-red-200 bg-red-50 text-red-700'
+                  : syncing
+                    ? 'border-blue-200 bg-blue-50 text-[#1F4E9D]'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              }`}
+            >
+              {!isOnline ? (
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : syncing ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>
+                {!isOnline ? 'Offline' : syncing ? 'Syncing...' : 'Online'}
+                {pendingSync > 0 ? ` (${pendingSync})` : ''}
+              </span>
+            </button>
             {session.mode === 'tenant' && (
               <button
                 type="button"
@@ -537,8 +598,12 @@ function AuthenticatedShell({
           {activeView === 'g1' && <WorkspaceModulesG1 token={session.accessToken} />}
           {activeView === 'users' && <UsersAndRolesWorkspace token={session.accessToken} />}
           {activeView === 'orgMasters' && <OrgMastersWorkspace token={session.accessToken} />}
+          {activeView === 'calendar' && <CalendarWorkspace token={session.accessToken} />}
+          {activeView === 'trace' && <TraceabilityWorkspace token={session.accessToken} />}
+          {activeView === 'security' && <SecurityAndReceptionWorkspace token={session.accessToken} />}
+          {activeView === 'docStudio' && <DocumentStudioWorkspace token={session.accessToken} />}
+          {activeView === 'workplacePlus' && <WorkplacePlusWorkspace token={session.accessToken} />}
           {activeView === 'setup' && <SetupWizard token={session.accessToken} />}
-          {activeView === 'founder' && <FounderPanel token={session.accessToken} />}
         </main>
       </div>
 
@@ -588,10 +653,7 @@ function AuthenticatedShell({
               />
             </div>
             <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto p-1">
-              {(session.mode === 'platform'
-                ? [{ key: 'founder' as ViewKey, label: 'Founder Control Panel', group: 'Platform' }]
-                : TENANT_NAV_ITEMS
-              )
+              {TENANT_NAV_ITEMS
                 .filter((c) => c.label.toLowerCase().includes(cmdQuery.toLowerCase()))
                 .map((cmd) => (
                   <li key={cmd.key}>

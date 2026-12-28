@@ -146,4 +146,22 @@ export class OrgMasterController {
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     return { data: await this.org.createCostCentre(req.actor, body), meta: { requestId } };
   }
+
+  @Get('factories')
+  async listFactories(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.org.listFactories(req.actor), meta: { requestId } };
+  }
+
+  @Post('factories')
+  async createFactory(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { companyId: string; code: string; name: string; locationCode: string; gstin?: string; address?: string },
+  ) {
+    if (!body?.companyId || !body?.code || !body?.name || !body?.locationCode) {
+      throw new DomainValidationException('companyId, code, name, and locationCode are required.');
+    }
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.org.createFactory(req.actor, body), meta: { requestId } };
+  }
 }

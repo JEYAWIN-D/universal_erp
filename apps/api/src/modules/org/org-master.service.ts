@@ -299,4 +299,32 @@ export class OrgMasterService {
       }),
     );
   }
+
+  async listFactories(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'org.companies.company.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.factory.findMany({ where: { tenantId: actor.tenantId }, orderBy: { code: 'asc' } }),
+    );
+  }
+
+  async createFactory(
+    actor: AuthenticatedActor,
+    input: { companyId: string; code: string; name: string; locationCode: string; gstin?: string; address?: string },
+  ) {
+    this.policy.assertCan({ actor, permission: 'org.setup.wizard.execute' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.factory.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          companyId: input.companyId,
+          code: input.code.trim().toUpperCase(),
+          name: input.name.trim(),
+          locationCode: input.locationCode.trim().toUpperCase(),
+          gstin: input.gstin ?? null,
+          address: input.address ?? null,
+        },
+      }),
+    );
+  }
 }

@@ -10,8 +10,6 @@ import { PostingService } from './modules/finance/posting.service.js';
 import { PurchaseOrderRepository } from './modules/procurement/purchase-order.repository.js';
 import { PurchaseOrderService } from './modules/procurement/purchase-order.service.js';
 import { PurchaseOrderController } from './modules/procurement/purchase-order.controller.js';
-import { PlatformService } from './modules/platform/platform.service.js';
-import { PlatformController } from './modules/platform/platform.controller.js';
 import { SetupService } from './modules/org/setup.service.js';
 import { SetupController } from './modules/org/setup.controller.js';
 import { OrgMasterService } from './modules/org/org-master.service.js';
@@ -43,6 +41,16 @@ import { PackingDispatchService } from './modules/operations/packing-dispatch.se
 import { QualityDispatchController } from './modules/operations/quality-dispatch.controller.js';
 import { ManufacturingCostingService } from './modules/operations/manufacturing-costing.service.js';
 import { ManufacturingCostingController } from './modules/operations/manufacturing-costing.controller.js';
+import { CalendarService } from './modules/calendar/calendar.service.js';
+import { CalendarController } from './modules/calendar/calendar.controller.js';
+import { TraceabilityService } from './modules/traceability/traceability.service.js';
+import { TraceabilityController } from './modules/traceability/traceability.controller.js';
+import { SecurityService } from './modules/security/security.service.js';
+import { SecurityController } from './modules/security/security.controller.js';
+import { DocumentStudioService } from './modules/documents/document-studio.service.js';
+import { DocumentStudioController } from './modules/documents/document-studio.controller.js';
+import { EhsWorkplaceService } from './modules/operations/ehs-workplace.service.js';
+import { EhsWorkplaceController } from './modules/operations/ehs-workplace.controller.js';
 import { ReportingService } from './modules/reporting/reporting.service.js';
 import { ReportingController } from './modules/reporting/reporting.controller.js';
 import { NotificationService } from './modules/notifications/notification.service.js';
@@ -93,7 +101,6 @@ export class HealthController {
   controllers: [
     HealthController,
     PurchaseOrderController,
-    PlatformController,
     SetupController,
     OrgMasterController,
     FinanceController,
@@ -106,6 +113,11 @@ export class HealthController {
     MrpExecutionController,
     QualityDispatchController,
     ManufacturingCostingController,
+    CalendarController,
+    TraceabilityController,
+    SecurityController,
+    DocumentStudioController,
+    EhsWorkplaceController,
     ReportingController,
     IntegrationsController,
     GovernanceController,
@@ -139,7 +151,6 @@ export class HealthController {
     PostingService,
     PurchaseOrderRepository,
     PurchaseOrderService,
-    PlatformService,
     SetupService,
     OrgMasterService,
     FinanceRepository,
@@ -157,6 +168,11 @@ export class HealthController {
     QualityService,
     PackingDispatchService,
     ManufacturingCostingService,
+    CalendarService,
+    TraceabilityService,
+    SecurityService,
+    DocumentStudioService,
+    EhsWorkplaceService,
     ReportingService,
     NotificationService,
     EInvoiceWebhookService,
