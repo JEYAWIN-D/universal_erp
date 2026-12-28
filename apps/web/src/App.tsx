@@ -128,7 +128,7 @@ const TENANT_NAV_ITEMS: NavItem[] = [
   { key: 'finance', label: 'Finance & Accounting', group: 'Finance & HR', icon: Landmark, anyOfPermissions: ['finance.accounts.account.read', 'finance.journals.journal_entry.read', 'finance.reports.trial_balance.read'] },
   { key: 'hrms', label: 'HRMS & Payroll', group: 'Finance & HR', icon: Users, anyOfPermissions: ['hrms.payroll.payroll_run.read', 'hrms.payroll.payroll_run.create'] },
   { key: 'reports', label: 'Reports & BI', group: 'Governance & Admin', icon: BarChart3, anyOfPermissions: ['reporting.datasets.purchase_orders.read', 'reporting.datasets.sales_invoices.read', 'reporting.datasets.stock_balances.read', 'finance.reports.trial_balance.read'] },
-  { key: 'docStudio', label: 'Document Studio', group: 'Governance & Admin', icon: FileText, anyOfPermissions: ['org.companies.company.read'] },
+  { key: 'docStudio', label: 'Document Studio', group: 'Governance & Admin', icon: FileText, anyOfPermissions: ['documents.register.doc.read'] },
   { key: 'auditor', label: 'Audit & Compliance', group: 'Governance & Admin', icon: ShieldCheck, anyOfPermissions: ['governance.auditor.engagement.create', 'governance.auditor.engagement.signoff'] },
   { key: 'users', label: 'Users & RBAC', group: 'Governance & Admin', icon: UserCog, anyOfPermissions: ['iam.users.user.read'] },
   { key: 'orgMasters', label: 'Org & Item Masters', group: 'Governance & Admin', icon: Building2, anyOfPermissions: ['org.items.item.read', 'org.setup.wizard.execute'] },
