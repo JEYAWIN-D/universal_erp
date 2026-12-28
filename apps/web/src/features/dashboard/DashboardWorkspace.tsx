@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, PageHeader, StatusBadge, type StatusKind } from '@custom-erp/ui';
 import {
@@ -35,6 +35,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { apiFetch } from '../../lib/api.js';
+import type { LoginSuccessPayload } from '../auth/LoginScreen.js';
 
 type DashboardRole =
   | 'executive'
@@ -59,11 +60,36 @@ const ACCENT_CLASSES = [
 
 const PIE_COLORS = ['#4F46E5', '#10B981', '#0EA5E9', '#F59E0B'];
 
+function detectDefaultRole(email: string, perms: Set<string>): DashboardRole {
+  const e = email.toLowerCase();
+  if (e.startsWith('cfo@') || e.startsWith('auditor@')) return 'finance';
+  if (e.startsWith('sales@')) return 'sales';
+  if (e.startsWith('purchase.')) return 'purchase';
+  if (e.startsWith('production@') || e.startsWith('coo@')) return 'production';
+  if (e.startsWith('warehouse@') || e.startsWith('storekeeper@')) return 'warehouse';
+  if (e.startsWith('qc@')) return 'qc';
+  if (e.startsWith('hr@')) return 'hr';
+  if (e.startsWith('security@') || e.startsWith('reception@')) return 'security';
+  if (e.startsWith('employee@') || e.startsWith('cto@')) return 'employee';
+  if (perms.has('finance.journals.journal_entry.post') && perms.has('procurement.orders.purchase_order.read')) return 'executive';
+  if (perms.has('finance.journals.journal_entry.read')) return 'finance';
+  if (perms.has('sales.orders.sales_order.read')) return 'sales';
+  if (perms.has('procurement.orders.purchase_order.read')) return 'purchase';
+  if (perms.has('production.orders.production_order.create')) return 'production';
+  if (perms.has('qc.inspections.inspection.create')) return 'qc';
+  if (perms.has('inventory.stock.balance.read')) return 'warehouse';
+  if (perms.has('hrms.payroll.payroll_run.read')) return 'hr';
+  if (perms.has('inventory.stock.transfer.create')) return 'security';
+  return 'employee';
+}
+
 export function DashboardWorkspace({
   token,
+  actor,
   onNavigate,
 }: {
   token: string;
+  actor: LoginSuccessPayload['actor'];
   onNavigate: (
     view:
       | 'po'
@@ -79,7 +105,32 @@ export function DashboardWorkspace({
       | 'workplacePlus',
   ) => void;
 }) {
-  const [role, setRole] = useState<DashboardRole>('executive');
+  const perms = useMemo(() => new Set(actor.permissions ?? []), [actor.permissions]);
+  const [role, setRole] = useState<DashboardRole>(() => detectDefaultRole(actor.email, perms));
+
+  const canPo = perms.has('procurement.orders.purchase_order.read');
+  const canSales = perms.has('sales.invoices.sales_invoice.read') || perms.has('sales.orders.sales_order.read');
+  const canPayroll = perms.has('hrms.payroll.payroll_run.read');
+  const canInventory = perms.has('inventory.stock.balance.read');
+  const canParties = perms.has('org.parties.party.read');
+  const canOps = perms.has('production.orders.production_order.create') || perms.has('qc.inspections.inspection.create');
+  const canFinance = perms.has('finance.journals.journal_entry.read') || perms.has('finance.reports.trial_balance.read');
+  const canSecurity = perms.has('org.companies.company.read');
+
+  const availableTabs = useMemo(() => {
+    const tabs: Array<[DashboardRole, string]> = [];
+    if (canPo && canSales && canFinance) tabs.push(['executive', 'MD / Executive']);
+    if (canFinance) tabs.push(['finance', 'CFO / Finance']);
+    if (canSales) tabs.push(['sales', 'Sales & CRM']);
+    if (canPo) tabs.push(['purchase', 'Purchase']);
+    if (canOps) tabs.push(['production', 'Production']);
+    if (canInventory) tabs.push(['warehouse', 'Warehouse']);
+    if (canOps) tabs.push(['qc', 'QC & Maint']);
+    if (canPayroll) tabs.push(['hr', 'HR & Payroll']);
+    if (canSecurity) tabs.push(['security', 'Security & Front Office']);
+    tabs.push(['employee', 'Employee ESS']);
+    return tabs;
+  }, [canPo, canSales, canFinance, canOps, canInventory, canPayroll, canSecurity]);
 
   const poQuery = useQuery({
     queryKey: ['purchase-orders', ''],
@@ -88,7 +139,7 @@ export function DashboardWorkspace({
         '/api/v1/purchase-orders',
         { token },
       ),
-    enabled: Boolean(token),
+    enabled: Boolean(token && canPo),
   });
   const inboxQuery = useQuery({
     queryKey: ['approvals-inbox-count'],
@@ -102,32 +153,32 @@ export function DashboardWorkspace({
         '/api/v1/sales/invoices',
         { token },
       ),
-    enabled: Boolean(token),
+    enabled: Boolean(token && canSales),
   });
   const payrollQuery = useQuery({
     queryKey: ['hrms-payroll-runs'],
     queryFn: () => apiFetch<Array<{ id: string; status: string; totalNet: string }>>('/api/v1/hrms/payroll-runs', { token }),
-    enabled: Boolean(token),
+    enabled: Boolean(token && canPayroll),
   });
   const balancesQuery = useQuery({
     queryKey: ['inventory-balances'],
     queryFn: () => apiFetch<Array<{ id: string; qtyOnHand: string }>>('/api/v1/inventory/balances', { token }),
-    enabled: Boolean(token),
+    enabled: Boolean(token && canInventory),
   });
   const partiesQuery = useQuery({
     queryKey: ['masters-parties', 'ALL', ''],
     queryFn: () => apiFetch<Array<{ id: string; partyType: string }>>('/api/v1/masters/parties', { token }),
-    enabled: Boolean(token),
+    enabled: Boolean(token && canParties),
   });
   const rfqsQuery = useQuery({
     queryKey: ['procurement-rfqs'],
     queryFn: () => apiFetch<Array<{ id: string }>>('/api/v1/procurement/rfqs', { token }),
-    enabled: Boolean(token && role === 'purchase'),
+    enabled: Boolean(token && canPo && role === 'purchase'),
   });
   const vendorInvQuery = useQuery({
     queryKey: ['procurement-vendor-invoices'],
     queryFn: () => apiFetch<Array<{ id: string }>>('/api/v1/procurement/vendor-invoices', { token }),
-    enabled: Boolean(token && role === 'purchase'),
+    enabled: Boolean(token && canPo && role === 'purchase'),
   });
   const opsQuery = useQuery({
     queryKey: ['operations-summary'],
@@ -138,27 +189,27 @@ export function DashboardWorkspace({
         qcInspections?: Array<{ id: string; result: string }>;
         shipments: Array<{ id: string; stage: string }>;
       }>('/api/v1/operations/summary', { token }),
-    enabled: Boolean(token && (role === 'production' || role === 'qc')),
+    enabled: Boolean(token && canOps && (role === 'production' || role === 'qc')),
   });
   const journalsQuery = useQuery({
     queryKey: ['finance-journals-dash'],
     queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/finance/journal-entries', { token }),
-    enabled: Boolean(token && role === 'finance'),
+    enabled: Boolean(token && canFinance && role === 'finance'),
   });
   const salesOrdersQuery = useQuery({
     queryKey: ['sales-orders-dash'],
     queryFn: () => apiFetch<Array<{ id: string; status: string; totalAmount: string }>>('/api/v1/sales/orders', { token }),
-    enabled: Boolean(token && role === 'sales'),
+    enabled: Boolean(token && canSales && role === 'sales'),
   });
   const gatePassesQuery = useQuery({
     queryKey: ['security-gate-passes-dash'],
     queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/security/gate-passes', { token }),
-    enabled: Boolean(token && role === 'security'),
+    enabled: Boolean(token && canSecurity && role === 'security'),
   });
   const meetingsQuery = useQuery({
     queryKey: ['security-meetings-dash'],
     queryFn: () => apiFetch<Array<{ id: string }>>('/api/v1/reception/bookings', { token }),
-    enabled: Boolean(token && role === 'security'),
+    enabled: Boolean(token && canSecurity && role === 'security'),
   });
   const helpdeskQuery = useQuery({
     queryKey: ['workplace-helpdesk-dash'],
@@ -168,22 +219,22 @@ export function DashboardWorkspace({
   const binsQuery = useQuery({
     queryKey: ['inventory-bins'],
     queryFn: () => apiFetch<Array<{ id: string }>>('/api/v1/inventory/bins', { token }),
-    enabled: Boolean(token && role === 'warehouse'),
+    enabled: Boolean(token && canInventory && role === 'warehouse'),
   });
   const pickListsQuery = useQuery({
     queryKey: ['inventory-pick-lists'],
     queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/inventory/pick-lists', { token }),
-    enabled: Boolean(token && role === 'warehouse'),
+    enabled: Boolean(token && canInventory && role === 'warehouse'),
   });
   const employeesQuery = useQuery({
     queryKey: ['hrms-employees'],
     queryFn: () => apiFetch<{ employees: Array<{ id: string }>; categories: Array<{ id: string }> }>('/api/v1/hrms/employees', { token }),
-    enabled: Boolean(token && role === 'hr'),
+    enabled: Boolean(token && canPayroll && role === 'hr'),
   });
   const attendanceQuery = useQuery({
     queryKey: ['hrms-attendance'],
     queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/hrms/attendance', { token }),
-    enabled: Boolean(token && role === 'hr'),
+    enabled: Boolean(token && canPayroll && role === 'hr'),
   });
   const leavesQuery = useQuery({
     queryKey: ['g1-leaves'],
@@ -203,26 +254,80 @@ export function DashboardWorkspace({
   const totalCollected = invoices.reduce((acc, i) => acc + Number(i.paidAmount || 0), 0);
   const totalPayrollNet = payrollRuns.reduce((acc, r) => acc + Number(r.totalNet || 0), 0);
 
-  const execChartData = [
-    { name: 'Sales Billed', value: Number(totalSalesRev.toFixed(2)) },
-    { name: 'Collected', value: Number(totalCollected.toFixed(2)) },
-    { name: 'PO Spend', value: Number(totalPoSpend.toFixed(2)) },
-    { name: 'Payroll Net', value: Number(totalPayrollNet.toFixed(2)) },
-  ];
+  const primaryChartData = useMemo(() => {
+    if (role === 'purchase') {
+      return [
+        { name: 'Draft', value: pos.filter((p) => p.status === 'DRAFT').length },
+        { name: 'Submitted', value: pos.filter((p) => p.status === 'SUBMITTED').length },
+        { name: 'Approved', value: pos.filter((p) => p.status === 'APPROVED').length },
+        { name: 'Posted', value: pos.filter((p) => p.status === 'POSTED').length },
+      ];
+    }
+    if (role === 'production' || role === 'qc') {
+      return [
+        { name: 'Prod Orders', value: opsQuery.data?.data?.productionOrders?.length ?? 0 },
+        { name: 'BOMs', value: opsQuery.data?.data?.boms?.length ?? 0 },
+        { name: 'QC Checks', value: opsQuery.data?.data?.qcInspections?.length ?? 0 },
+        { name: 'Shipments', value: opsQuery.data?.data?.shipments?.length ?? 0 },
+      ];
+    }
+    if (role === 'warehouse') {
+      return [
+        { name: 'Stock Lots', value: balances.length },
+        { name: 'Bins', value: binsQuery.data?.data?.length ?? 0 },
+        { name: 'Pick Lists', value: pickListsQuery.data?.data?.length ?? 0 },
+      ];
+    }
+    if (role === 'hr') {
+      return [
+        { name: 'Employees', value: employeesQuery.data?.data?.employees?.length ?? 0 },
+        { name: 'Attendance', value: attendanceQuery.data?.data?.length ?? 0 },
+        { name: 'Leaves', value: leavesQuery.data?.data?.length ?? 0 },
+        { name: 'Payroll Runs', value: payrollRuns.length },
+      ];
+    }
+    if (role === 'security') {
+      return [
+        { name: 'Gate Passes', value: gatePassesQuery.data?.data?.length ?? 0 },
+        { name: 'Inside Gate', value: (gatePassesQuery.data?.data ?? []).filter((g) => g.status === 'CHECKED_IN').length },
+        { name: 'Room Bookings', value: meetingsQuery.data?.data?.length ?? 0 },
+      ];
+    }
+    if (role === 'employee') {
+      return [
+        { name: 'My Leaves', value: leavesQuery.data?.data?.length ?? 0 },
+        { name: 'Helpdesk', value: helpdeskQuery.data?.data?.length ?? 0 },
+        { name: 'Approvals', value: pendingApprovals },
+      ];
+    }
+    return [
+      { name: 'Sales Billed', value: Number(totalSalesRev.toFixed(2)) },
+      { name: 'Collected', value: Number(totalCollected.toFixed(2)) },
+      { name: 'PO Spend', value: Number(totalPoSpend.toFixed(2)) },
+      { name: 'Payroll Net', value: Number(totalPayrollNet.toFixed(2)) },
+    ];
+  }, [
+    role,
+    pos,
+    opsQuery.data,
+    balances.length,
+    binsQuery.data,
+    pickListsQuery.data,
+    employeesQuery.data,
+    attendanceQuery.data,
+    leavesQuery.data,
+    payrollRuns.length,
+    gatePassesQuery.data,
+    meetingsQuery.data,
+    helpdeskQuery.data,
+    pendingApprovals,
+    totalSalesRev,
+    totalCollected,
+    totalPoSpend,
+    totalPayrollNet,
+  ]);
 
-  const poChartData = [
-    { name: 'Draft', value: pos.filter((p) => p.status === 'DRAFT').length },
-    { name: 'Submitted', value: pos.filter((p) => p.status === 'SUBMITTED').length },
-    { name: 'Approved', value: pos.filter((p) => p.status === 'APPROVED').length },
-    { name: 'Posted', value: pos.filter((p) => p.status === 'POSTED').length },
-  ];
-
-  const mixData = [
-    { name: 'Purchase Orders', value: Math.max(pos.length, 1) },
-    { name: 'Sales Invoices', value: Math.max(invoices.length, 1) },
-    { name: 'Stock Lots', value: Math.max(balances.length, 1) },
-    { name: 'Parties', value: Math.max(parties.length, 1) },
-  ];
+  const mixData = primaryChartData.map((d) => ({ name: d.name, value: Math.max(d.value, 1) }));
 
   const roleCards = {
     executive: [
@@ -234,11 +339,11 @@ export function DashboardWorkspace({
       { label: 'Payroll Runs', value: payrollRuns.length, sub: `Net: ${totalPayrollNet.toLocaleString()}`, icon: Users, onClick: () => onNavigate('hrms') },
     ],
     finance: [
-      { label: 'Sales Billed', value: totalSalesRev.toLocaleString(), sub: `${invoices.length} invoices`, icon: Receipt, onClick: () => onNavigate('sales') },
+      { label: 'Sales Billed', value: totalSalesRev.toLocaleString(), sub: `${invoices.length} invoices`, icon: Receipt, onClick: () => onNavigate('finance') },
       { label: 'Receivables Collected', value: totalCollected.toLocaleString(), sub: `Outstanding: ${(totalSalesRev - totalCollected).toLocaleString()}`, icon: Landmark, onClick: () => onNavigate('finance') },
       { label: 'PO Commitments', value: totalPoSpend.toLocaleString(), sub: `${pos.length} orders`, icon: ShoppingCart, onClick: () => onNavigate('po') },
       { label: 'Journal Entries', value: journalsQuery.data?.data?.length ?? 0, sub: 'Posted GL entries', icon: Landmark, onClick: () => onNavigate('finance') },
-      { label: 'Payroll Net', value: totalPayrollNet.toLocaleString(), sub: `${payrollRuns.length} runs`, icon: Users, onClick: () => onNavigate('hrms') },
+      { label: 'Payroll Net', value: totalPayrollNet.toLocaleString(), sub: `${payrollRuns.length} runs`, icon: Users, onClick: () => onNavigate('finance') },
     ],
     sales: [
       { label: 'Sales Orders', value: salesOrdersQuery.data?.data?.length ?? 0, sub: 'Order pipeline', icon: Receipt, onClick: () => onNavigate('sales') },
@@ -294,42 +399,64 @@ export function DashboardWorkspace({
       <PageHeader
         breadcrumbs={['Home', 'Command Center']}
         title="Enterprise Role Dashboards"
-        description="Real-time operational telemetry computed directly from PostgreSQL transactions."
+        description={`Signed in as ${actor.email} • Live role-scoped telemetry from PostgreSQL.`}
       />
 
-      {/* Trendy Gradient Command Hero + Role Switcher */}
+      {/* Gradient Command Hero + Permission-Scoped Role Switcher */}
       <div className="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 text-white shadow-lg shadow-indigo-950/10">
         <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-indigo-500/20 blur-2xl" />
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-400/25">
               <Activity className="h-3 w-3" aria-hidden="true" />
-              <span>Live ERP Pulse • PostgreSQL Synced</span>
+              <span>Role Workspace: {role.toUpperCase()} • {actor.permissions.length} Permissions</span>
             </div>
-            <h2 className="text-lg font-semibold tracking-tight">Operations & Financial Overview</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Dedicated Role Operations &amp; KPIs</h2>
             <p className="text-xs text-slate-300">
-              Switch perspectives by role or jump straight into high-frequency workflows.
+              Showing live metrics and workflows authorized for your assigned role.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['po', 'New PO'],
-                ['sales', 'Sales Order'],
-                ['operations', 'Shop Floor'],
-                ['security', 'Gate Entry'],
-              ] as const
-            ).map(([view, label]) => (
+            {canPo && (
               <button
-                key={view}
                 type="button"
-                onClick={() => onNavigate(view)}
+                onClick={() => onNavigate('po')}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
               >
                 <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
-                <span>{label}</span>
+                <span>Purchase Orders</span>
               </button>
-            ))}
+            )}
+            {canSales && (
+              <button
+                type="button"
+                onClick={() => onNavigate('sales')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              >
+                <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                <span>Sales &amp; Billing</span>
+              </button>
+            )}
+            {canOps && (
+              <button
+                type="button"
+                onClick={() => onNavigate('operations')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              >
+                <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                <span>Shop Floor</span>
+              </button>
+            )}
+            {canSecurity && (
+              <button
+                type="button"
+                onClick={() => onNavigate('security')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              >
+                <Sparkles className="h-3 w-3 text-indigo-300" aria-hidden="true" />
+                <span>Gate Entry</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -338,20 +465,7 @@ export function DashboardWorkspace({
           role="tablist"
           aria-label="Dashboard role switcher"
         >
-          {(
-            [
-              ['executive', 'MD / Executive'],
-              ['finance', 'CFO / Finance'],
-              ['sales', 'Sales & CRM'],
-              ['purchase', 'Purchase'],
-              ['production', 'Production'],
-              ['warehouse', 'Warehouse'],
-              ['qc', 'QC & Maint'],
-              ['hr', 'HR & Payroll'],
-              ['security', 'Security & Front Office'],
-              ['employee', 'Employee ESS'],
-            ] as Array<[DashboardRole, string]>
-          ).map(([k, label]) => (
+          {availableTabs.map(([k, label]) => (
             <button
               key={k}
               type="button"
@@ -370,7 +484,7 @@ export function DashboardWorkspace({
         </div>
       </div>
 
-      {/* Modern Bento KPI Cards */}
+      {/* Bento KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {roleCards.map((kpi, idx) => {
           const Icon = kpi.icon;
@@ -406,17 +520,13 @@ export function DashboardWorkspace({
       {/* Multi-Chart Analytics + Action Center */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card
-          title={
-            role === 'purchase'
-              ? 'Purchase Order Pipeline Breakdown (Live)'
-              : 'Financial & Operational Pulse (Live DB Totals)'
-          }
+          title={`${role.toUpperCase()} Live Metrics Overview`}
           className="lg:col-span-2"
         >
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              {role === 'purchase' ? (
-                <BarChart data={poChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+              {role === 'purchase' || role === 'production' || role === 'qc' || role === 'warehouse' || role === 'hr' || role === 'security' || role === 'employee' ? (
+                <BarChart data={primaryChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                   <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
@@ -424,7 +534,7 @@ export function DashboardWorkspace({
                   <Bar dataKey="value" fill="#4F46E5" radius={[8, 8, 0, 0]} />
                 </BarChart>
               ) : (
-                <AreaChart data={execChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                <AreaChart data={primaryChartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="erpIndigoGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.35} />
@@ -449,7 +559,7 @@ export function DashboardWorkspace({
           </div>
         </Card>
 
-        <Card title="Record Mix & Action Center">
+        <Card title="Distribution &amp; Action Center">
           <div className="h-44 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -473,82 +583,90 @@ export function DashboardWorkspace({
                 {pendingApprovals > 0 ? `${pendingApprovals} waiting →` : 'All caught up ✓'}
               </button>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-600">Active Parties</span>
-              <span className="font-semibold tabular-nums text-slate-900">{parties.length}</span>
-            </div>
+            {canParties && (
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">Active Parties</span>
+                <span className="font-semibold tabular-nums text-slate-900">{parties.length}</span>
+              </div>
+            )}
           </div>
         </Card>
       </div>
 
-      {/* Live Recent Activity Feed */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card
-          title="Recent Purchase Orders"
-          actions={
-            <button
-              type="button"
-              onClick={() => onNavigate('po')}
-              className="text-xs font-medium text-indigo-600 hover:underline"
+      {/* Permission-Scoped Live Recent Activity Feed */}
+      {(canPo || canSales) && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {canPo && (
+            <Card
+              title="Recent Purchase Orders"
+              actions={
+                <button
+                  type="button"
+                  onClick={() => onNavigate('po')}
+                  className="text-xs font-medium text-indigo-600 hover:underline"
+                >
+                  View all →
+                </button>
+              }
             >
-              View all →
-            </button>
-          }
-        >
-          {pos.length === 0 ? (
-            <p className="text-sm text-slate-500">No purchase orders recorded yet.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {pos.slice(0, 5).map((po) => (
-                <div key={po.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <div>
-                    <div className="font-medium text-slate-900">{po.documentNumber ?? po.draftNumber ?? po.id.slice(0, 8)}</div>
-                    <div className="text-xs text-slate-400">Procurement Order</div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold tabular-nums text-slate-800">{Number(po.totalAmount || 0).toLocaleString()}</span>
-                    <StatusBadge status={po.status as StatusKind} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <Card
-          title="Recent Sales Invoices"
-          actions={
-            <button
-              type="button"
-              onClick={() => onNavigate('sales')}
-              className="text-xs font-medium text-indigo-600 hover:underline"
-            >
-              View all →
-            </button>
-          }
-        >
-          {invoices.length === 0 ? (
-            <p className="text-sm text-slate-500">No sales invoices posted yet.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {invoices.slice(0, 5).map((inv) => (
-                <div key={inv.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <div>
-                    <div className="font-medium text-slate-900">{inv.documentNumber}</div>
-                    <div className="text-xs text-slate-400">
-                      Collected: {Number(inv.paidAmount || 0).toLocaleString()}
+              {pos.length === 0 ? (
+                <p className="text-sm text-slate-500">No purchase orders recorded yet.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {pos.slice(0, 5).map((po) => (
+                    <div key={po.id} className="flex items-center justify-between py-2.5 text-sm">
+                      <div>
+                        <div className="font-medium text-slate-900">{po.documentNumber ?? po.draftNumber ?? po.id.slice(0, 8)}</div>
+                        <div className="text-xs text-slate-400">Procurement Order</div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold tabular-nums text-slate-800">{Number(po.totalAmount || 0).toLocaleString()}</span>
+                        <StatusBadge status={po.status as StatusKind} />
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold tabular-nums text-slate-800">{Number(inv.totalAmount || 0).toLocaleString()}</span>
-                    <StatusBadge status={inv.status as StatusKind} />
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </Card>
           )}
-        </Card>
-      </div>
+
+          {canSales && (
+            <Card
+              title="Recent Sales Invoices"
+              actions={
+                <button
+                  type="button"
+                  onClick={() => onNavigate('sales')}
+                  className="text-xs font-medium text-indigo-600 hover:underline"
+                >
+                  View all →
+                </button>
+              }
+            >
+              {invoices.length === 0 ? (
+                <p className="text-sm text-slate-500">No sales invoices posted yet.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {invoices.slice(0, 5).map((inv) => (
+                    <div key={inv.id} className="flex items-center justify-between py-2.5 text-sm">
+                      <div>
+                        <div className="font-medium text-slate-900">{inv.documentNumber}</div>
+                        <div className="text-xs text-slate-400">
+                          Collected: {Number(inv.paidAmount || 0).toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold tabular-nums text-slate-800">{Number(inv.totalAmount || 0).toLocaleString()}</span>
+                        <StatusBadge status={inv.status as StatusKind} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+      )}
     </div>
   );
 }

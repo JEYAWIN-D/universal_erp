@@ -623,7 +623,7 @@ function AuthenticatedShell({
             />
           )}
 
-          {activeView === 'dashboard' && <DashboardWorkspace token={session.accessToken} onNavigate={(v) => navigateTo(v)} />}
+          {activeView === 'dashboard' && <DashboardWorkspace token={session.accessToken} actor={session.actor} onNavigate={(v) => navigateTo(v)} />}
           {activeView === 'po' && <PurchaseOrderWorkspace token={session.accessToken} />}
           {activeView === 'vendors' && <PartyMasterWorkspace token={session.accessToken} mode="VENDOR" />}
           {activeView === 'approvals' && <ApprovalInbox token={session.accessToken} />}

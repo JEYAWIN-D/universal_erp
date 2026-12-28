@@ -75,7 +75,7 @@ test.describe('Universal ERP Web — E2E, Responsive & Accessibility', () => {
       await expect(page.getByText('Production Orders')).toBeVisible();
 
       await page.getByRole('tab', { name: /Security & Front Office/i }).click();
-      await expect(page.getByText('Gate Passes')).toBeVisible();
+      await expect(page.getByText('Gate Passes').first()).toBeVisible();
 
       // Toggle dark theme
       await page.getByRole('button', { name: /Switch to dark theme/i }).click();
