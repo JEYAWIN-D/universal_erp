@@ -351,7 +351,7 @@ function AuthenticatedShell({
                   <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                     Favorites
                   </div>
-                  {TENANT_NAV_ITEMS.filter((i) => favorites.includes(i.key)).map((item) => (
+                  {authorizedNavItems.filter((i) => favorites.includes(i.key)).map((item) => (
                     <NavBtn
                       key={`fav-${item.key}`}
                       icon={item.icon}
@@ -366,30 +366,33 @@ function AuthenticatedShell({
                 </div>
               )}
 
-              {!sidebarCollapsed && recentViews.length > 0 && !navSearch && (
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    <Clock className="h-3 w-3" aria-hidden="true" />
-                    <span>Recent</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1 px-1.5">
-                    {recentViews.slice(0, 3).map((vk) => {
-                      const meta = TENANT_NAV_ITEMS.find((i) => i.key === vk);
-                      if (!meta) return null;
-                      return (
+              {!sidebarCollapsed && !navSearch && (() => {
+                const visibleRecent = recentViews
+                  .map((vk) => authorizedNavItems.find((i) => i.key === vk))
+                  .filter((m): m is NavItem => Boolean(m))
+                  .slice(0, 3);
+                if (visibleRecent.length === 0) return null;
+                return (
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      <span>Recent</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1 px-1.5">
+                      {visibleRecent.map((meta) => (
                         <button
-                          key={`recent-${vk}`}
+                          key={`recent-${meta.key}`}
                           type="button"
                           onClick={() => navigateTo(meta.key)}
                           className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-200"
                         >
                           {meta.label.split(' ')[0]}
                         </button>
-                      );
-                    })}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {NAV_GROUPS.map((group) => {
                 const items = filteredNavItems.filter((i) => i.group === group);
@@ -508,7 +511,9 @@ function AuthenticatedShell({
                         ['sales', 'New Sales Order'],
                         ['hrms', 'New Payroll Run'],
                       ] as Array<[ViewKey, string]>
-                    ).map(([vk, label]) => (
+                    )
+                      .filter(([vk]) => authorizedNavItems.some((i) => i.key === vk))
+                      .map(([vk, label]) => (
                       <button
                         key={vk}
                         type="button"
@@ -694,7 +699,7 @@ function AuthenticatedShell({
               />
             </div>
             <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto p-1">
-              {TENANT_NAV_ITEMS
+              {authorizedNavItems
                 .filter((c) => c.label.toLowerCase().includes(cmdQuery.toLowerCase()))
                 .map((cmd) => (
                   <li key={cmd.key}>
