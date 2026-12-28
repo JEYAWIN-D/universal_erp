@@ -640,7 +640,7 @@ function AuthenticatedShell({
           {activeView === 'hrms' && <HrmsWorkspace token={session.accessToken} />}
           {activeView === 'operations' && <OperationsWorkspace token={session.accessToken} />}
           {activeView === 'auditor' && <AuditorWorkspace token={session.accessToken} />}
-          {activeView === 'reports' && <ReportsWorkspace token={session.accessToken} />}
+          {activeView === 'reports' && <ReportsWorkspace token={session.accessToken} actor={session.actor} onNavigate={(v) => navigateTo(v as ViewKey)} />}
           {activeView === 'g1' && <WorkspaceModulesG1 token={session.accessToken} />}
           {activeView === 'users' && <UsersAndRolesWorkspace token={session.accessToken} />}
           {activeView === 'orgMasters' && <OrgMastersWorkspace token={session.accessToken} />}
