@@ -200,8 +200,8 @@ export function FinanceWorkspace({ token }: { token: string }) {
               key={tKey}
               type="button"
               onClick={() => setTab(tKey)}
-              className={`rounded-[6px] px-3 py-1.5 text-sm font-medium capitalize ${
-                tab === tKey ? 'bg-[#1F4E9D] text-white' : 'border border-slate-200 bg-white text-slate-700'
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
+                tab === tKey ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-700'
               }`}
             >
               {tKey.replace('-', ' ')}
@@ -211,7 +211,7 @@ export function FinanceWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -223,7 +223,7 @@ export function FinanceWorkspace({ token }: { token: string }) {
             <select
               value={effectiveCompanyId}
               onChange={(e) => setCompanyId(e.target.value)}
-              className="rounded-[6px] border border-slate-200 px-2.5 py-1 text-xs"
+              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
             >
               {(companiesQuery.data?.data ?? []).map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
@@ -279,12 +279,12 @@ export function FinanceWorkspace({ token }: { token: string }) {
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 placeholder="Description"
-                className="sm:col-span-2 rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="sm:col-span-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
               <select
                 value={debitAccId || accounts[0]?.id || ''}
                 onChange={(e) => setDebitAccId(e.target.value)}
-                className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm"
+                className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
               >
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>Dr: {a.code} {a.name}</option>
@@ -293,7 +293,7 @@ export function FinanceWorkspace({ token }: { token: string }) {
               <select
                 value={creditAccId || accounts[1]?.id || ''}
                 onChange={(e) => setCreditAccId(e.target.value)}
-                className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm"
+                className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
               >
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>Cr: {a.code} {a.name}</option>
@@ -305,7 +305,7 @@ export function FinanceWorkspace({ token }: { token: string }) {
                   step="0.01"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-28 rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums"
+                  className="w-28 rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums"
                 />
                 <Button onClick={() => postJournal.mutate()} disabled={!effectiveCompanyId || accounts.length < 2}>
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -391,9 +391,9 @@ export function FinanceWorkspace({ token }: { token: string }) {
         <div className="space-y-4">
           <Card title="Register Fixed Asset">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-              <input value={assetCode} onChange={(e) => setAssetCode(e.target.value)} placeholder="Asset Code (FA-001)" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-              <input value={assetName} onChange={(e) => setAssetName(e.target.value)} placeholder="Asset Name" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-              <input type="number" step="0.01" value={assetCost} onChange={(e) => setAssetCost(e.target.value)} placeholder="Cost" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+              <input value={assetCode} onChange={(e) => setAssetCode(e.target.value)} placeholder="Asset Code (FA-001)" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+              <input value={assetName} onChange={(e) => setAssetName(e.target.value)} placeholder="Asset Name" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+              <input type="number" step="0.01" value={assetCost} onChange={(e) => setAssetCost(e.target.value)} placeholder="Cost" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
               <Button onClick={() => createAsset.mutate()} disabled={assetCode.trim().length < 2 || assetName.trim().length < 2}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Add Asset</span>

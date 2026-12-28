@@ -74,7 +74,7 @@ export function DynamicCustomFields({
                 type={d.fieldType === 'NUMBER' ? 'number' : d.fieldType === 'DATE' ? 'date' : 'text'}
                 value={String(values[d.id] ?? '')}
                 onChange={(e) => setValues({ ...values, [d.id]: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
               />
             )}
           </div>

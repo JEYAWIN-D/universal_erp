@@ -100,7 +100,7 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -112,18 +112,18 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="Code"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Template Name"
-              className="min-h-[44px] sm:col-span-2 rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] sm:col-span-2 rounded-lg border border-slate-200 px-3 text-sm"
             />
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as 'en' | 'ta')}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="en">English (en)</option>
               <option value="ta">Tamil (ta)</option>
@@ -133,7 +133,7 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
             rows={4}
             value={htmlTemplate}
             onChange={(e) => setHtmlTemplate(e.target.value)}
-            className="mt-2 w-full rounded-[6px] border border-slate-200 p-2.5 font-mono text-xs"
+            className="mt-2 w-full rounded-lg border border-slate-200 p-2.5 font-mono text-xs"
           />
           <Button className="mt-2 min-h-[44px]" disabled={!code || !name} onClick={() => createTemplate.mutate()}>
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -146,7 +146,7 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
             <select
               value={effectiveTplId}
               onChange={(e) => setSelectedTplId(e.target.value)}
-              className="min-h-[44px] sm:col-span-2 rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] sm:col-span-2 rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="">Select Template</option>
               {templates.map((t) => (
@@ -159,19 +159,19 @@ export function DocumentStudioWorkspace({ token }: { token: string }) {
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="Company Name"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={employeeName}
               onChange={(e) => setEmployeeName(e.target.value)}
               placeholder="Employee / Party Name"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={factoryName}
               onChange={(e) => setFactoryName(e.target.value)}
               placeholder="Factory Name"
-              className="min-h-[44px] sm:col-span-2 rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] sm:col-span-2 rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <div className="mt-3 flex gap-2">

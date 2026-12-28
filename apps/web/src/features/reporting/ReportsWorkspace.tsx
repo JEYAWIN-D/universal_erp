@@ -109,7 +109,7 @@ export function ReportsWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -126,7 +126,7 @@ export function ReportsWorkspace({ token }: { token: string }) {
                 const def = datasets.find((d) => d.key === key);
                 if (def) setSelectedColumns(def.allowedColumns.slice(0, 4));
               }}
-              className="mt-1 rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
             >
               {datasets.map((d) => (
                 <option key={d.key} value={d.key}>{d.key}</option>
@@ -190,7 +190,7 @@ export function ReportsWorkspace({ token }: { token: string }) {
 
       <Card title="Manufacturing BI & Operational Alerts">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-          <Factory className="h-4 w-4 text-[#1F4E9D]" aria-hidden="true" />
+          <Factory className="h-4 w-4 text-indigo-600" aria-hidden="true" />
           <label className="text-slate-600">From:</label>
           <input
             type="date"

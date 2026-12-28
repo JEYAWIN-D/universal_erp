@@ -274,7 +274,7 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${label.toLowerCase()}s by code or name...`}
-            className="w-72 rounded-[6px] border border-slate-200 bg-white px-3 py-1.5 text-sm"
+            className="w-72 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm"
           />
         </div>
         <Button
@@ -289,7 +289,7 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -297,15 +297,15 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
       {showForm && (
         <Card title={editingId ? `Edit ${label}` : `Create ${label} Master`}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-            <input value={code} onChange={(e) => setCode(e.target.value)} disabled={Boolean(editingId)} placeholder={`${label} Code *`} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm disabled:bg-slate-50" />
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`Legal / Display Name *`} className="sm:col-span-2 rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-            <select value={partyType} onChange={(e) => setPartyType(e.target.value as 'CUSTOMER' | 'VENDOR' | 'BOTH')} disabled={Boolean(editingId)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm disabled:bg-slate-50">
+            <input value={code} onChange={(e) => setCode(e.target.value)} disabled={Boolean(editingId)} placeholder={`${label} Code *`} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm disabled:bg-slate-50" />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`Legal / Display Name *`} className="sm:col-span-2 rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+            <select value={partyType} onChange={(e) => setPartyType(e.target.value as 'CUSTOMER' | 'VENDOR' | 'BOTH')} disabled={Boolean(editingId)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm disabled:bg-slate-50">
               <option value={mode}>{label} Only</option>
               <option value="BOTH">Both (Customer &amp; Vendor)</option>
             </select>
-            <input value={gstin} onChange={(e) => setGstin(e.target.value)} placeholder="GSTIN / Tax ID" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-            <input value={pan} onChange={(e) => setPan(e.target.value)} placeholder="PAN" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-            <input value={category} onChange={(e) => setCategory(e.target.value)} list="partner-categories" placeholder="Partner Category (Distributor, Transporter, etc.)" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+            <input value={gstin} onChange={(e) => setGstin(e.target.value)} placeholder="GSTIN / Tax ID" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+            <input value={pan} onChange={(e) => setPan(e.target.value)} placeholder="PAN" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+            <input value={category} onChange={(e) => setCategory(e.target.value)} list="partner-categories" placeholder="Partner Category (Distributor, Transporter, etc.)" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
             <datalist id="partner-categories">
               <option value="Distributor" />
               <option value="Dealer" />
@@ -317,22 +317,22 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
               <option value="Contractor" />
               <option value="Service Provider" />
             </datalist>
-            <input value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} placeholder="Payment Terms (e.g. NET_30)" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-            <input value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} placeholder="Currency" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm uppercase" />
-            <input type="number" step="0.01" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} placeholder="Credit Limit" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+            <input value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} placeholder="Payment Terms (e.g. NET_30)" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+            <input value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} placeholder="Currency" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm uppercase" />
+            <input type="number" step="0.01" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} placeholder="Credit Limit" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
             {!editingId && (
               <>
-                <input value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Primary Contact Person" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-                <input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="Phone" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-                <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Email" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-                <input value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} placeholder="Billing Address Line 1" className="sm:col-span-2 rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-                <input value={addressCity} onChange={(e) => setAddressCity(e.target.value)} placeholder="City" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-                <input value={addressState} onChange={(e) => setAddressState(e.target.value)} placeholder="State" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+                <input value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Primary Contact Person" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                <input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="Phone" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                <input value={addressLine1} onChange={(e) => setAddressLine1(e.target.value)} placeholder="Billing Address Line 1" className="sm:col-span-2 rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                <input value={addressCity} onChange={(e) => setAddressCity(e.target.value)} placeholder="City" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                <input value={addressState} onChange={(e) => setAddressState(e.target.value)} placeholder="State" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
                 {mode === 'VENDOR' && (
                   <>
-                    <input value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder="Bank Name" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-                    <input value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} placeholder="Bank Account #" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-                    <input value={ifscSwift} onChange={(e) => setIfscSwift(e.target.value)} placeholder="IFSC / SWIFT" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+                    <input value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder="Bank Name" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                    <input value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} placeholder="Bank Account #" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                    <input value={ifscSwift} onChange={(e) => setIfscSwift(e.target.value)} placeholder="IFSC / SWIFT" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
                   </>
                 )}
               </>
@@ -363,7 +363,7 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-semibold text-[#1F4E9D]">{p.code}</span>
+                      <span className="font-mono text-xs font-semibold text-indigo-600">{p.code}</span>
                       <span className={`text-[11px] font-medium ${p.isActive ? 'text-emerald-700' : 'text-slate-400'}`}>
                         {p.isActive ? 'ACTIVE' : 'INACTIVE'}
                       </span>
@@ -401,8 +401,8 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
                         key={key}
                         type="button"
                         onClick={() => setDetailTab(key)}
-                        className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs font-medium ${
-                          detailTab === key ? 'bg-[#1F4E9D] text-white' : 'text-slate-600 hover:bg-slate-100'
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                          detailTab === key ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -452,9 +452,9 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
                 {detailTab === 'contacts' && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                      <input value={newContactName} onChange={(e) => setNewContactName(e.target.value)} placeholder="Contact Name *" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-                      <input value={newContactPhone} onChange={(e) => setNewContactPhone(e.target.value)} placeholder="Phone" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-                      <input value={newContactEmail} onChange={(e) => setNewContactEmail(e.target.value)} placeholder="Email" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newContactName} onChange={(e) => setNewContactName(e.target.value)} placeholder="Contact Name *" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newContactPhone} onChange={(e) => setNewContactPhone(e.target.value)} placeholder="Phone" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newContactEmail} onChange={(e) => setNewContactEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
                       <Button size="sm" onClick={() => addSubRecord.mutate({ endpoint: 'contacts', body: { fullName: newContactName, phone: newContactPhone, email: newContactEmail } })} disabled={newContactName.trim().length < 2}>
                         Add Contact
                       </Button>
@@ -473,14 +473,14 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
                 {detailTab === 'addresses' && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                      <select value={newAddrType} onChange={(e) => setNewAddrType(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm">
+                      <select value={newAddrType} onChange={(e) => setNewAddrType(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm">
                         <option value="BILLING">BILLING</option>
                         <option value="SHIPPING">SHIPPING</option>
                         <option value="REGISTERED">REGISTERED</option>
                         <option value="OFFICE">OFFICE</option>
                       </select>
-                      <input value={newAddrLine1} onChange={(e) => setNewAddrLine1(e.target.value)} placeholder="Address Line 1 *" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-                      <input value={newAddrCity} onChange={(e) => setNewAddrCity(e.target.value)} placeholder="City" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newAddrLine1} onChange={(e) => setNewAddrLine1(e.target.value)} placeholder="Address Line 1 *" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newAddrCity} onChange={(e) => setNewAddrCity(e.target.value)} placeholder="City" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
                       <Button size="sm" onClick={() => addSubRecord.mutate({ endpoint: 'addresses', body: { addressType: newAddrType, line1: newAddrLine1, city: newAddrCity } })} disabled={newAddrLine1.trim().length < 3}>
                         Add Address
                       </Button>
@@ -499,9 +499,9 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
                 {detailTab === 'bank' && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                      <input value={newBankName} onChange={(e) => setNewBankName(e.target.value)} placeholder="Bank Name *" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-                      <input value={newAccNo} onChange={(e) => setNewAccNo(e.target.value)} placeholder="Account # *" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-                      <input value={newIfsc} onChange={(e) => setNewIfsc(e.target.value)} placeholder="IFSC / SWIFT" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newBankName} onChange={(e) => setNewBankName(e.target.value)} placeholder="Bank Name *" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newAccNo} onChange={(e) => setNewAccNo(e.target.value)} placeholder="Account # *" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newIfsc} onChange={(e) => setNewIfsc(e.target.value)} placeholder="IFSC / SWIFT" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
                       <Button size="sm" onClick={() => addSubRecord.mutate({ endpoint: 'bank-accounts', body: { bankName: newBankName, accountHolder: detail.name, accountNumber: newAccNo, ifscSwift: newIfsc } })} disabled={newBankName.trim().length < 2 || newAccNo.trim().length < 4}>
                         Add Bank
                       </Button>
@@ -520,14 +520,14 @@ function OrgPartyMasterView({ token, mode }: { token: string; mode: 'CUSTOMER' |
                 {detailTab === 'documents' && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                      <select value={newDocType} onChange={(e) => setNewDocType(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm">
+                      <select value={newDocType} onChange={(e) => setNewDocType(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm">
                         <option value="GST_CERT">GST Certificate</option>
                         <option value="PAN">PAN Card</option>
                         <option value="AGREEMENT">Agreement</option>
                         <option value="OTHER">Other</option>
                       </select>
-                      <input value={newDocTitle} onChange={(e) => setNewDocTitle(e.target.value)} placeholder="Document Title *" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-                      <input value={newDocRef} onChange={(e) => setNewDocRef(e.target.value)} placeholder="File Ref / URL *" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newDocTitle} onChange={(e) => setNewDocTitle(e.target.value)} placeholder="Document Title *" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+                      <input value={newDocRef} onChange={(e) => setNewDocRef(e.target.value)} placeholder="File Ref / URL *" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
                       <Button size="sm" onClick={() => addSubRecord.mutate({ endpoint: 'documents', body: { docType: newDocType, title: newDocTitle, fileRef: newDocRef } })} disabled={newDocTitle.trim().length < 2 || newDocRef.trim().length < 2}>
                         Attach Doc
                       </Button>
@@ -640,23 +640,23 @@ function BuyerMasterView({ token }: { token: string }) {
 
   return (
     <div className="space-y-4">
-      {error && <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <Card title="Add Buyer (Link to Existing Customer or Create Customer Organization)">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <input value={buyerCode} onChange={(e) => setBuyerCode(e.target.value)} placeholder="Buyer Code (e.g. BUY-001) *" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <select value={buyerType} onChange={(e) => setBuyerType(e.target.value as 'ORGANIZATION' | 'CONTACT' | 'INDIVIDUAL')} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <input value={buyerCode} onChange={(e) => setBuyerCode(e.target.value)} placeholder="Buyer Code (e.g. BUY-001) *" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <select value={buyerType} onChange={(e) => setBuyerType(e.target.value as 'ORGANIZATION' | 'CONTACT' | 'INDIVIDUAL')} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             <option value="ORGANIZATION">Organization</option>
             <option value="CONTACT">Purchasing Contact</option>
             <option value="INDIVIDUAL">Individual</option>
           </select>
-          <select value={linkedPartyId} onChange={(e) => setLinkedPartyId(e.target.value)} className="sm:col-span-2 rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={linkedPartyId} onChange={(e) => setLinkedPartyId(e.target.value)} className="sm:col-span-2 rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             <option value="">— Link to Existing Customer (Optional) —</option>
             {customers.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
           </select>
-          <input value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder="Buyer Organization *" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <input value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} placeholder="Contact Person *" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+          <input value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder="Buyer Organization *" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <input value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} placeholder="Contact Person *" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           {!linkedPartyId ? (
@@ -674,7 +674,7 @@ function BuyerMasterView({ token }: { token: string }) {
 
       <Card title="Buyers Directory">
         <div className="mb-3">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search buyers..." className="w-72 rounded-[6px] border border-slate-200 px-3 py-1.5 text-sm" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search buyers..." className="w-72 rounded-lg border border-slate-200 px-3 py-1.5 text-sm" />
         </div>
         {buyers.length === 0 ? (
           <p className="text-sm text-slate-600">No buyers registered yet.</p>

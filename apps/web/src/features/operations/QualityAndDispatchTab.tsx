@@ -119,7 +119,7 @@ export function QualityAndDispatchTab({ token }: { token: string }) {
   return (
     <div className="space-y-4">
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -130,7 +130,7 @@ export function QualityAndDispatchTab({ token }: { token: string }) {
             <select
               value={stage}
               onChange={(e) => setStage(e.target.value as typeof stage)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="INCOMING">Incoming Material QC</option>
               <option value="IN_PROCESS">In-Process Production QC</option>
@@ -142,7 +142,7 @@ export function QualityAndDispatchTab({ token }: { token: string }) {
             <select
               value={result}
               onChange={(e) => setResult(e.target.value as typeof result)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="PASSED">PASSED (Release to Available)</option>
               <option value="CONDITIONAL">CONDITIONAL (Release with Note)</option>
@@ -152,7 +152,7 @@ export function QualityAndDispatchTab({ token }: { token: string }) {
             <select
               value={effectiveItemId}
               onChange={(e) => setItemId(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="">Select Item</option>
               {items.map((i) => (
@@ -166,13 +166,13 @@ export function QualityAndDispatchTab({ token }: { token: string }) {
               value={sampleQty}
               onChange={(e) => setSampleQty(e.target.value)}
               placeholder="Sample / Lot Qty"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={rootCause}
               onChange={(e) => setRootCause(e.target.value)}
               placeholder="Root Cause / Inspection Note"
-              className="sm:col-span-2 min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="sm:col-span-2 min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <Button
@@ -190,7 +190,7 @@ export function QualityAndDispatchTab({ token }: { token: string }) {
             <select
               value={effectiveSoId}
               onChange={(e) => setSoId(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="">Select Sales Order</option>
               {salesOrders.map((so) => (
@@ -204,13 +204,13 @@ export function QualityAndDispatchTab({ token }: { token: string }) {
               value={dispatchQty}
               onChange={(e) => setDispatchQty(e.target.value)}
               placeholder="Dispatch Qty"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={vehicleNo}
               onChange={(e) => setVehicleNo(e.target.value)}
               placeholder="Vehicle No (optional)"
-              className="sm:col-span-2 min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="sm:col-span-2 min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <Button

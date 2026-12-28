@@ -212,7 +212,7 @@ export function WorkplacePlusWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -223,7 +223,7 @@ export function WorkplacePlusWorkspace({ token }: { token: string }) {
             <select
               value={incidentType}
               onChange={(e) => setIncidentType(e.target.value as typeof incidentType)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="NEAR_MISS">Near Miss</option>
               <option value="INCIDENT">Safety Incident</option>
@@ -233,7 +233,7 @@ export function WorkplacePlusWorkspace({ token }: { token: string }) {
             <select
               value={severity}
               onChange={(e) => setSeverity(e.target.value as typeof severity)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="LOW">LOW</option>
               <option value="MEDIUM">MEDIUM</option>
@@ -244,7 +244,7 @@ export function WorkplacePlusWorkspace({ token }: { token: string }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Incident / Permit Title"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <Button className="min-h-[44px]" disabled={!title.trim()} onClick={() => createIncident.mutate()}>
               Report / Issue

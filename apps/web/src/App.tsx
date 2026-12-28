@@ -107,31 +107,32 @@ interface NavItem {
   label: string;
   group: string;
   icon: React.ComponentType<{ className?: string }>;
+  anyOfPermissions?: string[];
 }
 
 const TENANT_NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'Executive Dashboard', group: 'Core', icon: LayoutDashboard },
   { key: 'approvals', label: 'Approvals Inbox', group: 'Core', icon: Inbox },
   { key: 'calendar', label: 'Calendar Engine', group: 'Core', icon: CalendarIcon },
-  { key: 'security', label: 'Security & Reception', group: 'Core', icon: Shield },
-  { key: 'sales', label: 'Sales, Billing & CRM', group: 'Sales & CRM', icon: Receipt },
-  { key: 'customers', label: 'Customers Master', group: 'Sales & CRM', icon: Building2 },
-  { key: 'buyers', label: 'Buyers Master', group: 'Sales & CRM', icon: UserCheck },
-  { key: 'po', label: 'Procurement & POs', group: 'Procurement', icon: ShoppingCart },
-  { key: 'vendors', label: 'Vendors Master', group: 'Procurement', icon: Truck },
-  { key: 'inventory', label: 'Inventory & Warehouse', group: 'Supply Chain', icon: Warehouse },
-  { key: 'operations', label: 'Production, QC & Dispatch', group: 'Supply Chain', icon: Factory },
-  { key: 'trace', label: 'Genealogy & Trace', group: 'Supply Chain', icon: GitBranch },
-  { key: 'g1', label: 'Projects, Expenses & Docs', group: 'Supply Chain', icon: Briefcase },
+  { key: 'security', label: 'Security & Reception', group: 'Core', icon: Shield, anyOfPermissions: ['org.companies.company.read', 'inventory.stock.transfer.create'] },
+  { key: 'sales', label: 'Sales, Billing & CRM', group: 'Sales & CRM', icon: Receipt, anyOfPermissions: ['sales.orders.sales_order.read', 'sales.invoices.sales_invoice.read'] },
+  { key: 'customers', label: 'Customers Master', group: 'Sales & CRM', icon: Building2, anyOfPermissions: ['org.parties.party.read', 'sales.orders.sales_order.read'] },
+  { key: 'buyers', label: 'Buyers Master', group: 'Sales & CRM', icon: UserCheck, anyOfPermissions: ['org.parties.party.read', 'sales.orders.sales_order.read'] },
+  { key: 'po', label: 'Procurement & POs', group: 'Procurement', icon: ShoppingCart, anyOfPermissions: ['procurement.orders.purchase_order.read', 'procurement.grn.goods_receipt.create'] },
+  { key: 'vendors', label: 'Vendors Master', group: 'Procurement', icon: Truck, anyOfPermissions: ['org.parties.party.read', 'procurement.orders.purchase_order.read'] },
+  { key: 'inventory', label: 'Inventory & Warehouse', group: 'Supply Chain', icon: Warehouse, anyOfPermissions: ['inventory.stock.balance.read', 'inventory.stock.transfer.create'] },
+  { key: 'operations', label: 'Production, QC & Dispatch', group: 'Supply Chain', icon: Factory, anyOfPermissions: ['production.orders.production_order.create', 'qc.inspections.inspection.create', 'dispatch.shipments.shipment.create'] },
+  { key: 'trace', label: 'Genealogy & Trace', group: 'Supply Chain', icon: GitBranch, anyOfPermissions: ['production.orders.production_order.create', 'qc.inspections.inspection.create', 'inventory.stock.balance.read'] },
+  { key: 'g1', label: 'Projects, Expenses & Docs', group: 'Supply Chain', icon: Briefcase, anyOfPermissions: ['org.companies.company.read'] },
   { key: 'workplacePlus', label: 'Safety, Utilities & ESS', group: 'Supply Chain', icon: Flame },
-  { key: 'finance', label: 'Finance & Accounting', group: 'Finance & HR', icon: Landmark },
-  { key: 'hrms', label: 'HRMS & Payroll', group: 'Finance & HR', icon: Users },
-  { key: 'reports', label: 'Reports & BI', group: 'Governance & Admin', icon: BarChart3 },
-  { key: 'docStudio', label: 'Document Studio', group: 'Governance & Admin', icon: FileText },
-  { key: 'auditor', label: 'Audit & Compliance', group: 'Governance & Admin', icon: ShieldCheck },
-  { key: 'users', label: 'Users & RBAC', group: 'Governance & Admin', icon: UserCog },
-  { key: 'orgMasters', label: 'Org & Item Masters', group: 'Governance & Admin', icon: Building2 },
-  { key: 'setup', label: 'Setup Wizard', group: 'Governance & Admin', icon: Wand2 },
+  { key: 'finance', label: 'Finance & Accounting', group: 'Finance & HR', icon: Landmark, anyOfPermissions: ['finance.accounts.account.read', 'finance.journals.journal_entry.read', 'finance.reports.trial_balance.read'] },
+  { key: 'hrms', label: 'HRMS & Payroll', group: 'Finance & HR', icon: Users, anyOfPermissions: ['hrms.payroll.payroll_run.read', 'hrms.payroll.payroll_run.create'] },
+  { key: 'reports', label: 'Reports & BI', group: 'Governance & Admin', icon: BarChart3, anyOfPermissions: ['reporting.datasets.purchase_orders.read', 'reporting.datasets.sales_invoices.read', 'reporting.datasets.stock_balances.read', 'finance.reports.trial_balance.read'] },
+  { key: 'docStudio', label: 'Document Studio', group: 'Governance & Admin', icon: FileText, anyOfPermissions: ['org.companies.company.read'] },
+  { key: 'auditor', label: 'Audit & Compliance', group: 'Governance & Admin', icon: ShieldCheck, anyOfPermissions: ['governance.auditor.engagement.create', 'governance.auditor.engagement.signoff'] },
+  { key: 'users', label: 'Users & RBAC', group: 'Governance & Admin', icon: UserCog, anyOfPermissions: ['iam.users.user.read'] },
+  { key: 'orgMasters', label: 'Org & Item Masters', group: 'Governance & Admin', icon: Building2, anyOfPermissions: ['org.items.item.read', 'org.setup.wizard.execute'] },
+  { key: 'setup', label: 'Setup Wizard', group: 'Governance & Admin', icon: Wand2, anyOfPermissions: ['org.setup.wizard.execute'] },
 ];
 
 const NAV_GROUPS = ['Core', 'Sales & CRM', 'Procurement', 'Supply Chain', 'Finance & HR', 'Governance & Admin'];
@@ -276,10 +277,17 @@ function AuthenticatedShell({
   const selectedBranch = branches.find((b) => b.id === activeBranchId) ?? branches[0] ?? null;
   const inboxCount = inboxQuery.data?.data?.length ?? 0;
 
+  const authorizedNavItems = useMemo(() => {
+    const perms = new Set(session.actor.permissions ?? []);
+    return TENANT_NAV_ITEMS.filter(
+      (item) => !item.anyOfPermissions || item.anyOfPermissions.some((p) => perms.has(p)),
+    );
+  }, [session.actor.permissions]);
+
   const filteredNavItems = useMemo(() => {
     const q = navSearch.trim().toLowerCase();
-    return q ? TENANT_NAV_ITEMS.filter((i) => i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q)) : TENANT_NAV_ITEMS;
-  }, [navSearch]);
+    return q ? authorizedNavItems.filter((i) => i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q)) : authorizedNavItems;
+  }, [navSearch, authorizedNavItems]);
 
   const activeNavMeta = TENANT_NAV_ITEMS.find((i) => i.key === activeView);
 

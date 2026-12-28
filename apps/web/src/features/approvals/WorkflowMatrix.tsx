@@ -142,12 +142,12 @@ export function WorkflowMatrix({ token }: { token: string }) {
       </div>
 
       {message && (
-        <div className="rounded-[6px] border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
           {message}
         </div>
       )}
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -188,14 +188,14 @@ export function WorkflowMatrix({ token }: { token: string }) {
       <Card title={`Configured Approval Rules (${rules.length})`}>
         <div className="space-y-4">
           {rules.map((rule, idx) => (
-            <div key={rule.id} className="rounded-[6px] border border-slate-200 p-4 space-y-3">
+            <div key={rule.id} className="rounded-lg border border-slate-200 p-4 space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-slate-600">Rule Label</label>
                   <input
                     value={rule.label}
                     onChange={(e) => updateRule(idx, { label: e.target.value })}
-                    className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
                   />
                 </div>
                 <div>
@@ -203,7 +203,7 @@ export function WorkflowMatrix({ token }: { token: string }) {
                   <input
                     value={rule.documentType}
                     onChange={(e) => updateRule(idx, { documentType: e.target.value })}
-                    className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 font-mono text-xs"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 font-mono text-xs"
                   />
                 </div>
                 <div>
@@ -211,7 +211,7 @@ export function WorkflowMatrix({ token }: { token: string }) {
                   <input
                     value={rule.minAmount}
                     onChange={(e) => updateRule(idx, { minAmount: e.target.value })}
-                    className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
                   />
                 </div>
                 <div>
@@ -220,7 +220,7 @@ export function WorkflowMatrix({ token }: { token: string }) {
                     value={rule.maxAmount ?? ''}
                     placeholder="No limit"
                     onChange={(e) => updateRule(idx, { maxAmount: e.target.value || null })}
-                    className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
                   />
                 </div>
                 <div className="flex items-end justify-between gap-2 pb-1">
@@ -230,7 +230,7 @@ export function WorkflowMatrix({ token }: { token: string }) {
                       checked={rule.makerChecker}
                       onChange={(e) => updateRule(idx, { makerChecker: e.target.checked })}
                     />
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#1F4E9D]" aria-hidden="true" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
                     <span>Maker-Checker</span>
                   </label>
                   <button
@@ -252,7 +252,7 @@ export function WorkflowMatrix({ token }: { token: string }) {
                   <button
                     type="button"
                     onClick={() => addStep(idx)}
-                    className="text-xs font-medium text-[#1F4E9D] hover:underline"
+                    className="text-xs font-medium text-indigo-600 hover:underline"
                   >
                     + Add Step
                   </button>

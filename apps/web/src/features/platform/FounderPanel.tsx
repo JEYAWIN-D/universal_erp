@@ -147,7 +147,7 @@ export function FounderPanel({ token }: { token: string }) {
     <div className="space-y-4">
       <div
         role="status"
-        className="flex items-center gap-3 rounded-[8px] border border-violet-300 bg-[#6D28D9] px-4 py-3 text-sm font-medium text-white"
+        className="flex items-center gap-3 rounded-xl border border-violet-300 bg-[#6D28D9] px-4 py-3 text-sm font-medium text-white"
       >
         <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
         <span>
@@ -156,29 +156,29 @@ export function FounderPanel({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-[8px] border border-slate-200 bg-white p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
           <div className="text-xs font-medium text-slate-500">Total Clients</div>
           <div className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{tenants.length}</div>
         </div>
-        <div className="rounded-[8px] border border-slate-200 bg-white p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
           <div className="text-xs font-medium text-slate-500">Active Clients</div>
           <div className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
             {tenants.filter((t) => t.status === 'ACTIVE').length}
           </div>
         </div>
-        <div className="rounded-[8px] border border-slate-200 bg-white p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
           <div className="text-xs font-medium text-slate-500">Suspended</div>
           <div className="mt-1 text-2xl font-bold tabular-nums text-amber-700">
             {tenants.filter((t) => t.status === 'SUSPENDED').length}
           </div>
         </div>
-        <div className="rounded-[8px] border border-slate-200 bg-white p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
           <div className="text-xs font-medium text-slate-500">Published Configs</div>
           <div className="mt-1 text-2xl font-bold tabular-nums text-[#6D28D9]">
             {tenants.reduce((acc, t) => acc + t.configVersions.filter((v) => v.status === 'PUBLISHED').length, 0)}
@@ -195,7 +195,7 @@ export function FounderPanel({ token }: { token: string }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Nilgiri Tea Estates"
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -205,28 +205,28 @@ export function FounderPanel({ token }: { token: string }) {
                 onChange={(e) => setSlug(e.target.value)}
                 disabled={Boolean(editingTenantId)}
                 placeholder="e.g. nilgiri-estates"
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-50"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-50"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Industry (e.g. Manufacturing)" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-              <input value={taxRegistrationNo} onChange={(e) => setTaxRegistrationNo(e.target.value)} placeholder="Tax / GST Reg #" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-              <input value={primaryContactName} onChange={(e) => setPrimaryContactName(e.target.value)} placeholder="Primary Contact" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Contact Email" className="col-span-2 rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm" />
+              <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Industry (e.g. Manufacturing)" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+              <input value={taxRegistrationNo} onChange={(e) => setTaxRegistrationNo(e.target.value)} placeholder="Tax / GST Reg #" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+              <input value={primaryContactName} onChange={(e) => setPrimaryContactName(e.target.value)} placeholder="Primary Contact" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Contact Email" className="col-span-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <label className="block text-xs font-medium text-slate-700">Country</label>
-                <input value={primaryCountry} onChange={(e) => setPrimaryCountry(e.target.value.toUpperCase())} maxLength={2} className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm uppercase" />
+                <input value={primaryCountry} onChange={(e) => setPrimaryCountry(e.target.value.toUpperCase())} maxLength={2} className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm uppercase" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700">Currency</label>
-                <input value={defaultCurrency} onChange={(e) => setDefaultCurrency(e.target.value.toUpperCase())} maxLength={3} className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm uppercase" />
+                <input value={defaultCurrency} onChange={(e) => setDefaultCurrency(e.target.value.toUpperCase())} maxLength={3} className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm uppercase" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700">Plan</label>
-                <select value={planCode} onChange={(e) => setPlanCode(e.target.value)} className="mt-1 w-full rounded-[6px] border border-slate-200 px-2 py-1.5 text-sm">
+                <select value={planCode} onChange={(e) => setPlanCode(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
                   <option value="STARTER">STARTER</option>
                   <option value="GROWTH">GROWTH</option>
                   <option value="ENTERPRISE">ENTERPRISE</option>
@@ -402,13 +402,13 @@ export function FounderPanel({ token }: { token: string }) {
                         value={bgTicket}
                         onChange={(e) => setBgTicket(e.target.value)}
                         placeholder="Support Ticket ID (e.g. SUP-1042)"
-                        className="w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
                       />
                       <input
                         value={bgReason}
                         onChange={(e) => setBgReason(e.target.value)}
                         placeholder="Written reason (logged to client audit trail)"
-                        className="w-full rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
                       />
                       <Button
                         size="sm"

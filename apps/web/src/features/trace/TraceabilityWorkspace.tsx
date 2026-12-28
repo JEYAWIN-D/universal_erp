@@ -82,7 +82,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
 
       <Card title="Trace Lookup & Recall Action">
         {error && (
-          <div role="alert" className="mb-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+          <div role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
             {error}
           </div>
         )}
@@ -91,7 +91,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
             value={inputCode}
             onChange={(e) => setInputCode(e.target.value)}
             placeholder="Enter Batch / Serial / Lot / Trace Code (e.g. RM-001, FG-001)"
-            className="min-h-[44px] flex-1 rounded-[6px] border border-slate-200 px-3 font-mono text-sm"
+            className="min-h-[44px] flex-1 rounded-lg border border-slate-200 px-3 font-mono text-sm"
           />
           <Button
             className="min-h-[44px]"
@@ -105,7 +105,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
             value={recallReason}
             onChange={(e) => setRecallReason(e.target.value)}
             placeholder="Recall reason (if initiating recall)"
-            className="min-h-[44px] flex-1 rounded-[6px] border border-slate-200 px-3 text-sm"
+            className="min-h-[44px] flex-1 rounded-lg border border-slate-200 px-3 text-sm"
           />
           <Button
             variant="danger"
@@ -136,7 +136,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
                     }}
                     className="flex w-full items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs hover:bg-slate-50"
                   >
-                    <span className="flex items-center gap-1.5 font-mono font-semibold text-[#1F4E9D]">
+                    <span className="flex items-center gap-1.5 font-mono font-semibold text-indigo-600">
                       <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       {p.parentTraceCode}
                     </span>
@@ -156,7 +156,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
                   <div key={ev.id} className="rounded border border-slate-200 p-2.5 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1 font-semibold text-slate-900">
-                        <GitCommit className="h-3.5 w-3.5 text-[#1F4E9D]" aria-hidden="true" />
+                        <GitCommit className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
                         {ev.action}
                       </span>
                       <span className="font-mono text-slate-500">
@@ -188,7 +188,7 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
                     }}
                     className="flex w-full items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs hover:bg-slate-50"
                   >
-                    <span className="font-mono font-semibold text-[#1F4E9D]">{c.childTraceCode}</span>
+                    <span className="font-mono font-semibold text-indigo-600">{c.childTraceCode}</span>
                     <span className="flex items-center gap-1.5">
                       <StatusBadge status={c.linkType} />
                       <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />

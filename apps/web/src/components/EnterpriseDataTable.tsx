@@ -78,12 +78,24 @@ export function EnterpriseDataTable<T extends Record<string, unknown>>({
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Filter table rows..."
-            className="min-h-[40px] w-full rounded-[6px] border border-slate-200 pl-8 pr-3 text-xs"
+            className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          {(globalFilter || sorting.length > 0) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setGlobalFilter('');
+                setSorting([]);
+              }}
+            >
+              Reset
+            </Button>
+          )}
           {table.getAllLeafColumns().map((col) => (
-            <label key={col.id} className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] text-slate-700">
+            <label key={col.id} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">
               <input
                 type="checkbox"
                 checked={col.getIsVisible()}
@@ -99,7 +111,7 @@ export function EnterpriseDataTable<T extends Record<string, unknown>>({
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded border border-slate-200">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
             {table.getHeaderGroups().map((hg) => (
@@ -119,25 +131,45 @@ export function EnterpriseDataTable<T extends Record<string, unknown>>({
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-slate-200">
-            {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50">
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-2 text-slate-800">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
+          <tbody className="divide-y divide-slate-100">
+            {table.getRowModel().rows.length === 0 ? (
+              <tr>
+                <td colSpan={visibleColumns.length || 1} className="px-4 py-8 text-center text-xs text-slate-500">
+                  No matching records found.
+                </td>
               </tr>
-            ))}
+            ) : (
+              table.getRowModel().rows.map((row) => (
+                <tr key={row.id} className="hover:bg-slate-50/80">
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className="px-3 py-2.5 text-slate-800">
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
         <span>
           Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())} ({table.getFilteredRowModel().rows.length} rows)
         </span>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Rows per page"
+            value={table.getState().pagination.pageSize}
+            onChange={(e) => table.setPageSize(Number(e.target.value))}
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+          >
+            {[10, 25, 50].map((sz) => (
+              <option key={sz} value={sz}>
+                {sz} / page
+              </option>
+            ))}
+          </select>
           <Button size="sm" variant="secondary" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
             Previous
           </Button>

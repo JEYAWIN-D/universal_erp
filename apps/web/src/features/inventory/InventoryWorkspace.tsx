@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '@custom-erp/ui';
 import { ArrowRightLeft, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
 import { apiFetch, ApiClientError } from '../../lib/api.js';
+import { EnterpriseDataTable } from '../../components/EnterpriseDataTable.js';
 
 interface StockBalanceDTO {
   id: string;
@@ -181,23 +182,23 @@ export function InventoryWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
 
       <Card title="Warehouse Stock Transfer (to IN_TRANSIT)">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-          <select value={fromWh || warehouses[0]?.id || ''} onChange={(e) => setFromWh(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={fromWh || warehouses[0]?.id || ''} onChange={(e) => setFromWh(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {warehouses.map((w) => <option key={w.id} value={w.id}>From: {w.name}</option>)}
           </select>
-          <select value={toWh || warehouses[1]?.id || ''} onChange={(e) => setToWh(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={toWh || warehouses[1]?.id || ''} onChange={(e) => setToWh(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {warehouses.map((w) => <option key={w.id} value={w.id}>To: {w.name}</option>)}
           </select>
-          <select value={itemId || items[0]?.id || ''} onChange={(e) => setItemId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={itemId || items[0]?.id || ''} onChange={(e) => setItemId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {items.map((it) => <option key={it.id} value={it.id}>{it.sku} — {it.name}</option>)}
           </select>
-          <input type="number" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+          <input type="number" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
           <Button onClick={() => transfer.mutate()} disabled={warehouses.length < 2 || items.length === 0}>
             <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
             <span>Transfer</span>
@@ -207,14 +208,14 @@ export function InventoryWorkspace({ token }: { token: string }) {
 
       <Card title="Stock Adjustment &amp; Physical Count Reconciliation">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
-          <select value={adjWh || warehouses[0]?.id || ''} onChange={(e) => setAdjWh(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={adjWh || warehouses[0]?.id || ''} onChange={(e) => setAdjWh(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
-          <select value={adjItem || items[0]?.id || ''} onChange={(e) => setAdjItem(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={adjItem || items[0]?.id || ''} onChange={(e) => setAdjItem(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {items.map((it) => <option key={it.id} value={it.id}>{it.sku} — {it.name}</option>)}
           </select>
-          <input type="number" step="0.01" value={adjDelta} onChange={(e) => setAdjDelta(e.target.value)} placeholder="Qty Delta (+/-)" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
-          <input value={adjReason} onChange={(e) => setAdjReason(e.target.value)} placeholder="Adjustment Reason" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+          <input type="number" step="0.01" value={adjDelta} onChange={(e) => setAdjDelta(e.target.value)} placeholder="Qty Delta (+/-)" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+          <input value={adjReason} onChange={(e) => setAdjReason(e.target.value)} placeholder="Adjustment Reason" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
           <Button onClick={() => adjust.mutate()} disabled={warehouses.length === 0 || items.length === 0 || adjReason.trim().length < 3}>
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             <span>Post Adjustment</span>
@@ -225,7 +226,7 @@ export function InventoryWorkspace({ token }: { token: string }) {
           </Button>
         </div>
         {reconcileResult && (
-          <div className={`mt-3 rounded-[6px] border px-3 py-2 text-xs ${reconcileResult.reconciled ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+          <div className={`mt-3 rounded-lg border px-3 py-2 text-xs ${reconcileResult.reconciled ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
             Balance Total: <strong className="tabular-nums">{reconcileResult.balanceTotal}</strong> • Stock Ledger Total:{' '}
             <strong className="tabular-nums">{reconcileResult.ledgerTotal}</strong> • Status:{' '}
             <strong>{reconcileResult.reconciled ? 'RECONCILED' : 'MISMATCH'}</strong>
@@ -233,46 +234,33 @@ export function InventoryWorkspace({ token }: { token: string }) {
         )}
       </Card>
 
-      <Card title="Stock Balances">
+      <Card title="Stock Balances (Search, Sort & Export)">
         {balances.length === 0 ? (
           <p className="text-sm text-slate-600">No stock balances recorded yet. Post a GRN to receive inventory.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-3 py-2">Item ID</th>
-                  <th className="px-3 py-2">Batch</th>
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2 text-right">Qty On Hand</th>
-                  <th className="px-3 py-2 text-right">Avg Unit Cost</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {balances.map((b) => (
-                  <tr key={b.id}>
-                    <td className="px-3 py-2 font-mono text-xs">{b.itemId}</td>
-                    <td className="px-3 py-2 text-xs">{b.batchNo || '—'}</td>
-                    <td className="px-3 py-2 text-xs font-medium">{b.stockStatus}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{b.qtyOnHand}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{b.avgUnitCost}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <EnterpriseDataTable
+            data={balances as unknown as Array<Record<string, unknown>>}
+            exportFileName="stock-balances.csv"
+            columns={[
+              { accessorKey: 'itemId', header: 'Item ID' },
+              { accessorKey: 'batchNo', header: 'Batch', cell: (ctx) => String(ctx.getValue() || '—') },
+              { accessorKey: 'stockStatus', header: 'Status' },
+              { accessorKey: 'qtyOnHand', header: 'Qty On Hand' },
+              { accessorKey: 'avgUnitCost', header: 'Avg Unit Cost' },
+            ]}
+          />
         )}
       </Card>
 
       <Card title="Warehouse Zones, Aisles, Racks &amp; Bins">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
-          <select value={binWh || warehouses[0]?.id || ''} onChange={(e) => setBinWh(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={binWh || warehouses[0]?.id || ''} onChange={(e) => setBinWh(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
-          <input value={zoneCode} onChange={(e) => setZoneCode(e.target.value)} placeholder="Zone (ZONE-A)" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <input value={aisleCode} onChange={(e) => setAisleCode(e.target.value)} placeholder="Aisle (A1)" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <input value={rackCode} onChange={(e) => setRackCode(e.target.value)} placeholder="Rack (R1)" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <input value={binCode} onChange={(e) => setBinCode(e.target.value)} placeholder="Bin Code (BIN-01) *" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+          <input value={zoneCode} onChange={(e) => setZoneCode(e.target.value)} placeholder="Zone (ZONE-A)" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <input value={aisleCode} onChange={(e) => setAisleCode(e.target.value)} placeholder="Aisle (A1)" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <input value={rackCode} onChange={(e) => setRackCode(e.target.value)} placeholder="Rack (R1)" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <input value={binCode} onChange={(e) => setBinCode(e.target.value)} placeholder="Bin Code (BIN-01) *" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
           <Button onClick={() => createBin.mutate()} disabled={warehouses.length === 0 || binCode.trim().length < 2}>
             <span>Add Bin</span>
           </Button>
@@ -290,10 +278,10 @@ export function InventoryWorkspace({ token }: { token: string }) {
 
       <Card title="WMS Pick Lists &amp; Pick Confirmation">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <select value={pickWh || warehouses[0]?.id || ''} onChange={(e) => setPickWh(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={pickWh || warehouses[0]?.id || ''} onChange={(e) => setPickWh(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
-          <select value={pickSoId || salesOrdersQuery.data?.data?.[0]?.id || ''} onChange={(e) => setPickSoId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={pickSoId || salesOrdersQuery.data?.data?.[0]?.id || ''} onChange={(e) => setPickSoId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {(salesOrdersQuery.data?.data ?? []).length === 0 ? <option value="">No Sales Orders</option> : (salesOrdersQuery.data?.data ?? []).map((so) => <option key={so.id} value={so.id}>{so.documentNumber}</option>)}
           </select>
           <Button onClick={() => createPickList.mutate()} disabled={warehouses.length === 0 || (salesOrdersQuery.data?.data ?? []).length === 0}>

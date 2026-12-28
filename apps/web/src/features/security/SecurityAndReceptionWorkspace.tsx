@@ -110,7 +110,7 @@ export function SecurityAndReceptionWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -121,7 +121,7 @@ export function SecurityAndReceptionWorkspace({ token }: { token: string }) {
             <select
               value={passType}
               onChange={(e) => setPassType(e.target.value as typeof passType)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="VISITOR">Visitor Pass</option>
               <option value="VEHICLE">Vehicle Entry</option>
@@ -132,19 +132,19 @@ export function SecurityAndReceptionWorkspace({ token }: { token: string }) {
               value={subjectName}
               onChange={(e) => setSubjectName(e.target.value)}
               placeholder="Visitor / Driver / Material Name"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={vehicleNo}
               onChange={(e) => setVehicleNo(e.target.value)}
               placeholder="Vehicle No (optional)"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
               placeholder="Purpose / Host"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <Button className="mt-3 min-h-[44px]" disabled={!subjectName.trim()} onClick={() => createPass.mutate()}>
@@ -158,7 +158,7 @@ export function SecurityAndReceptionWorkspace({ token }: { token: string }) {
             <select
               value={roomCode}
               onChange={(e) => setRoomCode(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="CONF-A">CONF-A — Conference Room A</option>
               <option value="BOARD-1">BOARD-1 — Executive Board Room</option>
@@ -167,19 +167,19 @@ export function SecurityAndReceptionWorkspace({ token }: { token: string }) {
               value={meetingTitle}
               onChange={(e) => setMeetingTitle(e.target.value)}
               placeholder="Meeting Title"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="datetime-local"
               value={startAt}
               onChange={(e) => setStartAt(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="datetime-local"
               value={endAt}
               onChange={(e) => setEndAt(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <Button className="mt-3 min-h-[44px]" disabled={!meetingTitle.trim()} onClick={() => bookRoom.mutate()}>

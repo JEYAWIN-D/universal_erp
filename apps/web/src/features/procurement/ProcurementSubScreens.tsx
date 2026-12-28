@@ -94,29 +94,29 @@ export function RequisitionsTab({ token, companies, items }: Pick<LookupProps, '
 
   return (
     <div className="space-y-4">
-      {error && <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <Card title="New Purchase Requisition (5-Section Form)">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div>
             <label className="block text-xs font-medium text-slate-700">Section A — Company</label>
-            <select value={companyId || companies[0]?.id || ''} onChange={(e) => setCompanyId(e.target.value)} className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={companyId || companies[0]?.id || ''} onChange={(e) => setCompanyId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700">Section B — Needed By</label>
-            <input type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+            <input type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700">Section C — Item</label>
-            <select value={itemId || items[0]?.id || ''} onChange={(e) => setItemId(e.target.value)} className="mt-1 w-full rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={itemId || items[0]?.id || ''} onChange={(e) => setItemId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {items.map((it) => <option key={it.id} value={it.id}>{it.sku} — {it.name}</option>)}
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700">Quantity</label>
             <div className="mt-1 flex gap-2">
-              <input type="number" step="0.01" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+              <input type="number" step="0.01" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
               <Button onClick={() => createReq.mutate()} disabled={createReq.isPending || companies.length === 0 || items.length === 0}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Submit PR</span>
@@ -218,18 +218,18 @@ export function RfqComparisonTab({ token, companies, parties, items }: Pick<Look
 
   return (
     <div className="space-y-4">
-      {error && <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Create Request for Quotation (RFQ)">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <select value={companyId || companies[0]?.id || ''} onChange={(e) => setCompanyId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={companyId || companies[0]?.id || ''} onChange={(e) => setCompanyId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <select value={itemId || items[0]?.id || ''} onChange={(e) => setItemId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={itemId || items[0]?.id || ''} onChange={(e) => setItemId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {items.map((it) => <option key={it.id} value={it.id}>{it.sku} — {it.name}</option>)}
             </select>
             <div className="flex gap-2">
-              <input type="number" step="0.01" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+              <input type="number" step="0.01" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
               <Button onClick={() => createRfq.mutate()} disabled={createRfq.isPending || companies.length === 0 || items.length === 0}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Create RFQ</span>
@@ -240,14 +240,14 @@ export function RfqComparisonTab({ token, companies, parties, items }: Pick<Look
 
         <Card title="Record Vendor Quotation / Counteroffer Revision">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <select value={selectedRfqId || rfqs[0]?.id || ''} onChange={(e) => setSelectedRfqId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={selectedRfqId || rfqs[0]?.id || ''} onChange={(e) => setSelectedRfqId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {rfqs.map((r) => <option key={r.id} value={r.id}>{r.documentNumber}</option>)}
             </select>
-            <select value={vendorId || vendors[0]?.id || ''} onChange={(e) => setVendorId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={vendorId || vendors[0]?.id || ''} onChange={(e) => setVendorId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
-            <input type="number" step="0.01" value={quotedPrice} onChange={(e) => setQuotedPrice(e.target.value)} placeholder="Quoted Price" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
-            <input value={negotiationNote} onChange={(e) => setNegotiationNote(e.target.value)} placeholder="Negotiation note" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+            <input type="number" step="0.01" value={quotedPrice} onChange={(e) => setQuotedPrice(e.target.value)} placeholder="Quoted Price" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+            <input value={negotiationNote} onChange={(e) => setNegotiationNote(e.target.value)} placeholder="Negotiation note" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
           </div>
           <div className="mt-3 flex justify-end">
             <Button onClick={() => addQuote.mutate()} disabled={rfqs.length === 0 || vendors.length === 0}>
@@ -264,7 +264,7 @@ export function RfqComparisonTab({ token, companies, parties, items }: Pick<Look
         ) : (
           <div className="space-y-3">
             {rfqs.map((r) => (
-              <div key={r.id} className="rounded-[6px] border border-slate-200 p-3">
+              <div key={r.id} className="rounded-lg border border-slate-200 p-3">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-slate-900">{r.documentNumber}</span>
                   <span className="text-xs text-slate-600">Qty: <strong className="tabular-nums">{r.quantity}</strong> • Quotes: {r.quotations.length}</span>
@@ -350,17 +350,17 @@ export function GrnTab({ token, companies, orders }: Pick<LookupProps, 'token' |
 
   return (
     <div className="space-y-4">
-      {error && <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <Card title="Record Goods Receipt Note (GRN)">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-          <select value={activePoId} onChange={(e) => setPoId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={activePoId} onChange={(e) => setPoId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {eligiblePos.length === 0 ? <option value="">No Approved/Posted POs</option> : eligiblePos.map((o) => <option key={o.id} value={o.id}>{o.documentNumber ?? o.draftNumber}</option>)}
           </select>
-          <select value={warehouseId || warehouses[0]?.id || ''} onChange={(e) => setWarehouseId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={warehouseId || warehouses[0]?.id || ''} onChange={(e) => setWarehouseId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
-          <input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder="Batch #" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <input type="number" step="0.01" value={receivedQty} onChange={(e) => setReceivedQty(e.target.value)} placeholder="Received Qty" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+          <input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder="Batch #" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <input type="number" step="0.01" value={receivedQty} onChange={(e) => setReceivedQty(e.target.value)} placeholder="Received Qty" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
           <Button onClick={() => createGrn.mutate()} disabled={!activePoId || poLines.length === 0 || warehouses.length === 0}>
             <PackageCheck className="h-4 w-4" aria-hidden="true" />
             <span>Post GRN</span>
@@ -465,19 +465,19 @@ export function VendorInvoicesTab({ token, companies, parties, orders }: Pick<Lo
 
   return (
     <div className="space-y-4">
-      {error && <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <Card title="3-Way Match Vendor Invoice (PO + GRN + Invoice)">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-          <select value={vendorId || vendors[0]?.id || ''} onChange={(e) => setVendorId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={vendorId || vendors[0]?.id || ''} onChange={(e) => setVendorId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
-          <select value={poId || orders[0]?.id || ''} onChange={(e) => setPoId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={poId || orders[0]?.id || ''} onChange={(e) => setPoId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {orders.map((o) => <option key={o.id} value={o.id}>{o.documentNumber ?? o.draftNumber}</option>)}
           </select>
-          <select value={grnId || grns[0]?.id || ''} onChange={(e) => setGrnId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <select value={grnId || grns[0]?.id || ''} onChange={(e) => setGrnId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             {grns.map((g) => <option key={g.id} value={g.id}>{g.documentNumber}</option>)}
           </select>
-          <input type="number" step="0.01" value={billedAmount} onChange={(e) => setBilledAmount(e.target.value)} placeholder="Billed Amount" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+          <input type="number" step="0.01" value={billedAmount} onChange={(e) => setBilledAmount(e.target.value)} placeholder="Billed Amount" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
           <Button onClick={() => createInv.mutate()} disabled={vendors.length === 0 || orders.length === 0 || grns.length === 0}>
             <Receipt className="h-4 w-4" aria-hidden="true" />
             <span>Match &amp; Post</span>
@@ -560,17 +560,17 @@ export function VendorsTab({ token }: { token: string }) {
 
   return (
     <div className="space-y-4">
-      {error && <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <Card title="Add Vendor / Supplier">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code (e.g. VEND-002)" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Vendor / Supplier Name *" className="sm:col-span-2 rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
-          <select value={partyType} onChange={(e) => setPartyType(e.target.value as 'VENDOR' | 'BOTH')} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code (e.g. VEND-002)" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Vendor / Supplier Name *" className="sm:col-span-2 rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+          <select value={partyType} onChange={(e) => setPartyType(e.target.value as 'VENDOR' | 'BOTH')} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
             <option value="VENDOR">Vendor / Supplier</option>
             <option value="BOTH">Both (Vendor &amp; Customer)</option>
           </select>
           <div className="flex gap-2">
-            <input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} placeholder="INR" className="w-16 rounded-[6px] border border-slate-200 px-2 py-2 text-center text-sm uppercase" />
+            <input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} placeholder="INR" className="w-16 rounded-lg border border-slate-200 px-2 py-2 text-center text-sm uppercase" />
             <Button onClick={() => createVendor.mutate()} disabled={code.trim().length < 2 || name.trim().length < 2 || createVendor.isPending}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add</span>
@@ -688,18 +688,18 @@ export function PurchaseReturnsAndNotesTab({
 
   return (
     <div className="space-y-4">
-      {error && <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Record Purchase Return">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <select value={poId || orders[0]?.id || ''} onChange={(e) => setPoId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={poId || orders[0]?.id || ''} onChange={(e) => setPoId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {orders.map((o) => <option key={o.id} value={o.id}>{o.documentNumber ?? o.draftNumber}</option>)}
             </select>
-            <select value={whId || warehouses[0]?.id || ''} onChange={(e) => setWhId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={whId || warehouses[0]?.id || ''} onChange={(e) => setWhId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
-            <input type="number" step="0.01" value={retAmount} onChange={(e) => setRetAmount(e.target.value)} placeholder="Return Amount" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
-            <input value={retReason} onChange={(e) => setRetReason(e.target.value)} placeholder="Reason" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+            <input type="number" step="0.01" value={retAmount} onChange={(e) => setRetAmount(e.target.value)} placeholder="Return Amount" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+            <input value={retReason} onChange={(e) => setRetReason(e.target.value)} placeholder="Reason" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
           </div>
           <div className="mt-3 flex justify-end">
             <Button size="sm" onClick={() => createReturn.mutate()} disabled={orders.length === 0 || warehouses.length === 0 || vendors.length === 0}>
@@ -710,11 +710,11 @@ export function PurchaseReturnsAndNotesTab({
 
         <Card title="Issue Vendor Debit Note">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <select value={vendorId || vendors[0]?.id || ''} onChange={(e) => setVendorId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={vendorId || vendors[0]?.id || ''} onChange={(e) => setVendorId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
-            <input type="number" step="0.01" value={dnAmount} onChange={(e) => setDnAmount(e.target.value)} placeholder="Amount" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
-            <input value={dnReason} onChange={(e) => setDnReason(e.target.value)} placeholder="Reason" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+            <input type="number" step="0.01" value={dnAmount} onChange={(e) => setDnAmount(e.target.value)} placeholder="Amount" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+            <input value={dnReason} onChange={(e) => setDnReason(e.target.value)} placeholder="Reason" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
           </div>
           <div className="mt-3 flex justify-end">
             <Button size="sm" onClick={() => createDebitNote.mutate()} disabled={vendors.length === 0}>

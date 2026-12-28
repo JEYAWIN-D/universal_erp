@@ -47,7 +47,7 @@ interface SalesOrderDTO {
 }
 
 const inputCls =
-  'mt-1 w-full rounded-[6px] border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1F4E9D] focus:outline-none';
+  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none';
 const labelCls = 'block text-xs font-semibold text-slate-700';
 
 export function LeadsTab({ token }: { token: string }) {
@@ -104,7 +104,7 @@ export function LeadsTab({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -245,7 +245,7 @@ export function QuotationsTab({ token, companies, customers }: Pick<SalesLookupP
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -407,7 +407,7 @@ export function SalesOrdersTab({ token, companies, customers, items, warehouses,
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -445,7 +445,7 @@ export function SalesOrdersTab({ token, companies, customers, items, warehouses,
             </div>
           </FormSection>
 
-          <section className="space-y-3 rounded-[8px] border border-slate-200 bg-white p-4">
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Section B — Line Items</h3>
@@ -476,14 +476,14 @@ export function SalesOrdersTab({ token, companies, customers, items, warehouses,
                 const gross = Number(line.quantity || 0) * Number(line.unitPrice || 0);
                 const lineNet = gross - gross * (Number(line.discountPct || 0) / 100);
                 return (
-                  <div key={idx} className="grid grid-cols-1 items-center gap-2 rounded-[6px] border border-slate-100 bg-slate-50/60 p-2 sm:grid-cols-12 sm:border-0 sm:bg-transparent sm:p-0">
+                  <div key={idx} className="grid grid-cols-1 items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/60 p-2 sm:grid-cols-12 sm:border-0 sm:bg-transparent sm:p-0">
                     <div className="sm:col-span-5">
                       <label className="mb-1 block text-[11px] font-medium text-slate-600 sm:hidden">Item / SKU</label>
                       <select
                         aria-label={`Line ${idx + 1} item`}
                         value={line.itemId || items[0]?.id || ''}
                         onChange={(e) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, itemId: e.target.value } : l)))}
-                        className="w-full rounded-[6px] border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
                       >
                         {items.map((it) => <option key={it.id} value={it.id}>{it.sku} — {it.name}</option>)}
                       </select>
@@ -496,7 +496,7 @@ export function SalesOrdersTab({ token, companies, customers, items, warehouses,
                         step="0.01"
                         value={line.quantity}
                         onChange={(e) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, quantity: e.target.value } : l)))}
-                        className="w-full rounded-[6px] border border-slate-300 bg-white px-2.5 py-1.5 text-right text-sm tabular-nums"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right text-sm tabular-nums"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -507,7 +507,7 @@ export function SalesOrdersTab({ token, companies, customers, items, warehouses,
                         step="0.01"
                         value={line.unitPrice}
                         onChange={(e) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, unitPrice: e.target.value } : l)))}
-                        className="w-full rounded-[6px] border border-slate-300 bg-white px-2.5 py-1.5 text-right text-sm tabular-nums"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right text-sm tabular-nums"
                       />
                     </div>
                     <div className="sm:col-span-1">
@@ -518,7 +518,7 @@ export function SalesOrdersTab({ token, companies, customers, items, warehouses,
                         step="0.01"
                         value={line.discountPct}
                         onChange={(e) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, discountPct: e.target.value } : l)))}
-                        className="w-full rounded-[6px] border border-slate-300 bg-white px-2 py-1.5 text-right text-sm tabular-nums"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-right text-sm tabular-nums"
                       />
                     </div>
                     <div className="flex items-center justify-end gap-1.5 sm:col-span-2">
@@ -675,18 +675,18 @@ export function SalesReturnsAndNotesTab({
 
   return (
     <div className="space-y-4">
-      {error && <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Record Sales Return">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <select value={invId || invoices[0]?.id || ''} onChange={(e) => setInvId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={invId || invoices[0]?.id || ''} onChange={(e) => setInvId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {invoices.length === 0 ? <option value="">No Invoices</option> : invoices.map((i) => <option key={i.id} value={i.id}>{i.documentNumber}</option>)}
             </select>
-            <select value={whId || warehouses[0]?.id || ''} onChange={(e) => setWhId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={whId || warehouses[0]?.id || ''} onChange={(e) => setWhId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
-            <input type="number" step="0.01" value={retAmount} onChange={(e) => setRetAmount(e.target.value)} placeholder="Return Amount" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
-            <input value={retReason} onChange={(e) => setRetReason(e.target.value)} placeholder="Reason" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+            <input type="number" step="0.01" value={retAmount} onChange={(e) => setRetAmount(e.target.value)} placeholder="Return Amount" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+            <input value={retReason} onChange={(e) => setRetReason(e.target.value)} placeholder="Reason" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
           </div>
           <div className="mt-3 flex justify-end">
             <Button size="sm" onClick={() => createReturn.mutate()} disabled={invoices.length === 0 || warehouses.length === 0 || customers.length === 0}>
@@ -697,11 +697,11 @@ export function SalesReturnsAndNotesTab({
 
         <Card title="Issue Customer Debit Note">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <select value={custId || customers[0]?.id || ''} onChange={(e) => setCustId(e.target.value)} className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm">
+            <select value={custId || customers[0]?.id || ''} onChange={(e) => setCustId(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm">
               {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <input type="number" step="0.01" value={dnAmount} onChange={(e) => setDnAmount(e.target.value)} placeholder="Amount" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
-            <input value={dnReason} onChange={(e) => setDnReason(e.target.value)} placeholder="Reason" className="rounded-[6px] border border-slate-200 px-2.5 py-2 text-sm" />
+            <input type="number" step="0.01" value={dnAmount} onChange={(e) => setDnAmount(e.target.value)} placeholder="Amount" className="rounded-lg border border-slate-200 px-2.5 py-2 text-right text-sm tabular-nums" />
+            <input value={dnReason} onChange={(e) => setDnReason(e.target.value)} placeholder="Reason" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
           </div>
           <div className="mt-3 flex justify-end">
             <Button size="sm" onClick={() => createDebitNote.mutate()} disabled={customers.length === 0}>

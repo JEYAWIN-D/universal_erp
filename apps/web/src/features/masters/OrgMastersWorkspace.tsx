@@ -44,7 +44,7 @@ const ITEM_CATEGORIES = [
 ];
 
 const inputCls =
-  'mt-1 w-full rounded-[6px] border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1F4E9D] focus:outline-none';
+  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none';
 const labelCls = 'block text-xs font-semibold text-slate-700';
 
 export function OrgMastersWorkspace({ token }: { token: string }) {
@@ -224,8 +224,8 @@ export function OrgMastersWorkspace({ token }: { token: string }) {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={`rounded-[6px] px-3 py-1.5 text-sm font-medium ${
-              tab === k ? 'bg-[#1F4E9D] text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+              tab === k ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             {label}
@@ -234,7 +234,7 @@ export function OrgMastersWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -335,7 +335,7 @@ export function OrgMastersWorkspace({ token }: { token: string }) {
               (r.category ?? '').toLowerCase().includes(q)
             }
             columns={[
-              { key: 'sku', header: 'SKU', sortable: true, sortValue: (r) => r.sku, exportValue: (r) => r.sku, render: (r) => <span className="font-mono text-xs font-semibold text-[#1F4E9D]">{r.sku}</span> },
+              { key: 'sku', header: 'SKU', sortable: true, sortValue: (r) => r.sku, exportValue: (r) => r.sku, render: (r) => <span className="font-mono text-xs font-semibold text-indigo-600">{r.sku}</span> },
               { key: 'name', header: 'Name', sortable: true, sortValue: (r) => r.name, exportValue: (r) => r.name, render: (r) => <span className="font-medium text-slate-900">{r.name}</span> },
               { key: 'cat', header: 'Category', exportValue: (r) => r.category ?? 'TRADING', render: (r) => <span className="text-xs text-slate-600">{(r.category ?? 'TRADING').replace('_', ' ')}</span> },
               { key: 'uom', header: 'UoM', exportValue: (r) => r.uomCode, render: (r) => <span className="text-xs">{r.uomCode}</span> },

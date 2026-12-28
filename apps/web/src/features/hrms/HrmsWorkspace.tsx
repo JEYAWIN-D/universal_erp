@@ -108,9 +108,9 @@ export function HrmsWorkspace({ token }: { token: string }) {
             role="tab"
             aria-selected={activeTab === tabKey}
             onClick={() => setActiveTab(tabKey)}
-            className={`rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               activeTab === tabKey
-                ? 'bg-[#1F4E9D] text-white'
+                ? 'bg-indigo-600 text-white'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
@@ -127,7 +127,7 @@ export function HrmsWorkspace({ token }: { token: string }) {
         <>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -139,7 +139,7 @@ export function HrmsWorkspace({ token }: { token: string }) {
             <input
               value={periodCode}
               onChange={(e) => setPeriodCode(e.target.value)}
-              className="mt-1 rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -147,7 +147,7 @@ export function HrmsWorkspace({ token }: { token: string }) {
             <select
               value={runType}
               onChange={(e) => setRunType(e.target.value as 'REGULAR' | 'SUPPLEMENTARY' | 'ARREARS')}
-              className="mt-1 rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+              className="mt-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
             >
               <option value="REGULAR">Regular</option>
               <option value="SUPPLEMENTARY">Supplementary</option>

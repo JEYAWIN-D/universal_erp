@@ -109,7 +109,7 @@ export function CalendarWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -120,12 +120,12 @@ export function CalendarWorkspace({ token }: { token: string }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Event Title (e.g. Line 1 Preventive Maintenance)"
-            className="min-h-[44px] sm:col-span-2 rounded-[6px] border border-slate-200 px-3 text-sm"
+            className="min-h-[44px] sm:col-span-2 rounded-lg border border-slate-200 px-3 text-sm"
           />
           <select
             value={eventType}
             onChange={(e) => setEventType(e.target.value)}
-            className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+            className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
           >
             {EVENT_TYPES.filter((t) => t !== 'ALL').map((t) => (
               <option key={t} value={t}>{t}</option>
@@ -136,7 +136,7 @@ export function CalendarWorkspace({ token }: { token: string }) {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="min-h-[44px] flex-1 rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] flex-1 rounded-lg border border-slate-200 px-3 text-sm"
             />
             <Button className="min-h-[44px]" disabled={!title.trim()} onClick={() => createMutation.mutate()}>
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -154,7 +154,7 @@ export function CalendarWorkspace({ token }: { token: string }) {
               type="button"
               onClick={() => setFilterType(t)}
               className={`rounded-full px-3 py-1 text-xs font-medium ${
-                filterType === t ? 'bg-[#1F4E9D] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                filterType === t ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               {t}
@@ -169,7 +169,7 @@ export function CalendarWorkspace({ token }: { token: string }) {
             {events.map((ev) => (
               <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                 <div className="flex items-center gap-2">
-                  <CalendarIcon className="h-4 w-4 text-[#1F4E9D]" aria-hidden="true" />
+                  <CalendarIcon className="h-4 w-4 text-indigo-600" aria-hidden="true" />
                   <span className="font-medium text-slate-900">{ev.title}</span>
                   <StatusBadge status={ev.eventType} />
                 </div>

@@ -135,7 +135,7 @@ export function MrpAndExecutionTab({ token }: { token: string }) {
   return (
     <div className="space-y-4">
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -147,7 +147,7 @@ export function MrpAndExecutionTab({ token }: { token: string }) {
               type="number"
               value={horizonDays}
               onChange={(e) => setHorizonDays(e.target.value)}
-              className="min-h-[44px] w-28 rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] w-28 rounded-lg border border-slate-200 px-3 text-sm"
               placeholder="Horizon Days"
             />
             <Button
@@ -202,7 +202,7 @@ export function MrpAndExecutionTab({ token }: { token: string }) {
             <select
               value={effectivePoId}
               onChange={(e) => setSelectedPoId(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="">Select Production Order</option>
               {prodOrders.map((po) => (
@@ -215,35 +215,35 @@ export function MrpAndExecutionTab({ token }: { token: string }) {
               value={opName}
               onChange={(e) => setOpName(e.target.value)}
               placeholder="Operation Name"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="number"
               value={goodQty}
               onChange={(e) => setGoodQty(e.target.value)}
               placeholder="Good Qty"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="number"
               value={scrapQty}
               onChange={(e) => setScrapQty(e.target.value)}
               placeholder="Scrap Qty"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="number"
               value={reworkQty}
               onChange={(e) => setReworkQty(e.target.value)}
               placeholder="Rework Qty"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="number"
               value={downtimeMinutes}
               onChange={(e) => setDowntimeMinutes(e.target.value)}
               placeholder="Downtime (mins)"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <Button
@@ -259,7 +259,7 @@ export function MrpAndExecutionTab({ token }: { token: string }) {
             {logs.map((l) => (
               <div key={l.id} className="flex flex-wrap items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <Layers className="h-3.5 w-3.5 text-[#1F4E9D]" aria-hidden="true" />
+                  <Layers className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
                   <span className="font-medium text-slate-900">
                     Seq #{l.routingSeqNo}: {l.operationName}
                   </span>

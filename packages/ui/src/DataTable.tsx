@@ -82,13 +82,15 @@ export function DataTable<T extends { id: string }>({
 
   function handleExportCsv() {
     if (!exportFilename) return;
-    const headers = visibleColumns.map((c) => `"${c.header.replace(/"/g, '""')}"`).join(',');
+    const safeCsv = (val: unknown) => {
+      const s = String(val ?? '');
+      const neutralized = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
+    const headers = visibleColumns.map((c) => safeCsv(c.header)).join(',');
     const lines = filtered.map((r) =>
       visibleColumns
-        .map((c) => {
-          const val = c.exportValue ? c.exportValue(r) : '';
-          return `"${String(val).replace(/"/g, '""')}"`;
-        })
+        .map((c) => safeCsv(c.exportValue ? c.exportValue(r) : ''))
         .join(','),
     );
     const blob = new Blob([[headers, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -114,16 +116,29 @@ export function DataTable<T extends { id: string }>({
                   setPage(1);
                 }}
                 placeholder={searchPlaceholder}
-                className="w-56 rounded-[6px] border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#1F4E9D] focus:outline-none"
+                className="w-56 rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
             </div>
           )}
           {filterSlot}
+          {(query || sortKey) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setQuery('');
+                setSortKey(null);
+                setPage(1);
+              }}
+            >
+              Reset
+            </Button>
+          )}
         </div>
 
         <div className="relative flex flex-wrap items-center gap-1.5">
           {selectable && selectedIds.length > 0 && (
-            <span className="rounded bg-blue-50 px-2 py-1 text-xs font-medium text-[#1F4E9D]">
+            <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
               {selectedIds.length} selected
             </span>
           )}
@@ -132,7 +147,7 @@ export function DataTable<T extends { id: string }>({
             <span className="hidden sm:inline">Columns</span>
           </Button>
           {showColMenu && (
-            <div className="absolute right-0 top-9 z-20 w-44 rounded-[8px] border border-slate-200 bg-white p-2 shadow-lg">
+            <div className="absolute right-0 top-9 z-20 w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
               {columns.map((c) => (
                 <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs hover:bg-slate-50">
                   <input
@@ -170,19 +185,19 @@ export function DataTable<T extends { id: string }>({
       </div>
 
       {error ? (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </div>
       ) : loading ? (
-        <div className="rounded-[8px] border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
           Loading records...
         </div>
       ) : paged.length === 0 ? (
-        <div className="rounded-[8px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
           {emptyMessage}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-[8px] border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>

@@ -189,7 +189,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-[6px] border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
               >
                 <option value="">All Statuses</option>
                 <option value="DRAFT">Draft</option>
@@ -224,9 +224,9 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
             role="tab"
             aria-selected={activeTab === tabKey}
             onClick={() => setActiveTab(tabKey)}
-            className={`rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               activeTab === tabKey
-                ? 'bg-[#1F4E9D] text-white'
+                ? 'bg-indigo-600 text-white'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
@@ -246,7 +246,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
         <>
 
       {formError && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {formError}
         </div>
       )}
@@ -260,7 +260,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
                 <select
                   value={effectiveCompanyId}
                   onChange={(e) => setCompanyId(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
                 >
                   {companies.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -272,7 +272,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
                 <select
                   value={effectiveBranchId}
                   onChange={(e) => setBranchId(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
                 >
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>{b.name}</option>
@@ -284,7 +284,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
                 <select
                   value={effectiveVendorId}
                   onChange={(e) => setVendorId(e.target.value)}
-                  className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
                 >
                   {vendors.map((v) => (
                     <option key={v.id} value={v.id}>{v.name} ({v.code})</option>
@@ -314,7 +314,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
                       next[idx] = { ...line, itemId: e.target.value };
                       setLines(next);
                     }}
-                    className="col-span-6 rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-sm"
+                    className="col-span-6 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm"
                   >
                     {items.map((it) => (
                       <option key={it.id} value={it.id}>{it.sku} — {it.name}</option>
@@ -330,7 +330,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
                       setLines(next);
                     }}
                     placeholder="Qty"
-                    className="col-span-2 rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-right text-sm tabular-nums"
+                    className="col-span-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-right text-sm tabular-nums"
                   />
                   <input
                     type="number"
@@ -342,7 +342,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
                       setLines(next);
                     }}
                     placeholder="Unit Price"
-                    className="col-span-3 rounded-[6px] border border-slate-200 px-2.5 py-1.5 text-right text-sm tabular-nums"
+                    className="col-span-3 rounded-lg border border-slate-200 px-2.5 py-1.5 text-right text-sm tabular-nums"
                   />
                   <button
                     type="button"
@@ -362,7 +362,7 @@ export function PurchaseOrderWorkspace({ token }: { token: string }) {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional order notes..."
-                className="w-full max-w-sm rounded-[6px] border border-slate-200 px-3 py-1.5 text-sm"
+                className="w-full max-w-sm rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
               />
               <div className="flex items-center gap-4">
                 <span className="text-sm text-slate-600">

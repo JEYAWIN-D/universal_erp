@@ -110,7 +110,7 @@ export function CostingAndLabourTab({ token }: { token: string }) {
   return (
     <div className="space-y-4">
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -121,7 +121,7 @@ export function CostingAndLabourTab({ token }: { token: string }) {
             <select
               value={effectivePoId}
               onChange={(e) => setSelectedPoId(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="">Select Production Order</option>
               {prodOrders.map((po) => (
@@ -133,7 +133,7 @@ export function CostingAndLabourTab({ token }: { token: string }) {
             <select
               value={effectiveEmpId}
               onChange={(e) => setEmployeeId(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="">Select Employee</option>
               {employees.map((e) => (
@@ -147,14 +147,14 @@ export function CostingAndLabourTab({ token }: { token: string }) {
               value={hoursWorked}
               onChange={(e) => setHoursWorked(e.target.value)}
               placeholder="Hours Worked"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="number"
               value={hourlyRate}
               onChange={(e) => setHourlyRate(e.target.value)}
               placeholder="Hourly Rate"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <Button
@@ -174,21 +174,21 @@ export function CostingAndLabourTab({ token }: { token: string }) {
               value={overheadCost}
               onChange={(e) => setOverheadCost(e.target.value)}
               placeholder="Machine / Overhead"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="number"
               value={packagingCost}
               onChange={(e) => setPackagingCost(e.target.value)}
               placeholder="Packaging Cost"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               type="number"
               value={stdUnitCost}
               onChange={(e) => setStdUnitCost(e.target.value)}
               placeholder="Std Unit Cost (opt)"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <Button

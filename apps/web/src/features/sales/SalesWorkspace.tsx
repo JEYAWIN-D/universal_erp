@@ -101,7 +101,7 @@ export function SalesWorkspace({ token }: { token: string }) {
       />
 
       <div
-        className="flex flex-wrap items-center gap-1.5 rounded-[8px] border border-slate-200 bg-white p-2"
+        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-2"
         role="tablist"
         aria-label="Sales and CRM flow"
       >
@@ -115,15 +115,15 @@ export function SalesWorkspace({ token }: { token: string }) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(s.key)}
-                className={`inline-flex items-center gap-2 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-[#1F4E9D] text-white shadow-sm'
+                    ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
-                    isActive ? 'bg-white text-[#1F4E9D]' : 'bg-slate-200 text-slate-700'
+                    isActive ? 'bg-white text-indigo-600' : 'bg-slate-200 text-slate-700'
                   }`}
                 >
                   {s.step}
@@ -156,7 +156,7 @@ export function SalesWorkspace({ token }: { token: string }) {
       {activeTab === 'invoices' && (
         <div className="space-y-4">
           {error && (
-            <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
               {error}
             </div>
           )}

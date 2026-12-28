@@ -109,7 +109,7 @@ export function WorkspaceModulesG1({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -141,9 +141,9 @@ export function WorkspaceModulesG1({ token }: { token: string }) {
         <div className="space-y-4">
           <Card title="Create Project">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-              <input value={projCode} onChange={(e) => setProjCode(e.target.value)} placeholder="Code (e.g. PRJ-01)" className="rounded-[6px] border border-slate-200 px-3 py-2 text-sm" />
-              <input value={projName} onChange={(e) => setProjName(e.target.value)} placeholder="Project Name" className="rounded-[6px] border border-slate-200 px-3 py-2 text-sm" />
-              <input type="number" value={projBudget} onChange={(e) => setProjBudget(e.target.value)} placeholder="Budget" className="rounded-[6px] border border-slate-200 px-3 py-2 text-right text-sm tabular-nums" />
+              <input value={projCode} onChange={(e) => setProjCode(e.target.value)} placeholder="Code (e.g. PRJ-01)" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              <input value={projName} onChange={(e) => setProjName(e.target.value)} placeholder="Project Name" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              <input type="number" value={projBudget} onChange={(e) => setProjBudget(e.target.value)} placeholder="Budget" className="rounded-lg border border-slate-200 px-3 py-2 text-right text-sm tabular-nums" />
               <Button onClick={() => createProject.mutate()} disabled={!companyId || !projCode || !projName}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Create Project</span>
@@ -175,8 +175,8 @@ export function WorkspaceModulesG1({ token }: { token: string }) {
         <div className="space-y-4">
           <Card title="Register Versioned Document">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <input value={docNo} onChange={(e) => setDocNo(e.target.value)} placeholder="Document # (e.g. DOC-ISO-01)" className="rounded-[6px] border border-slate-200 px-3 py-2 text-sm" />
-              <input value={docTitle} onChange={(e) => setDocTitle(e.target.value)} placeholder="Document Title" className="rounded-[6px] border border-slate-200 px-3 py-2 text-sm" />
+              <input value={docNo} onChange={(e) => setDocNo(e.target.value)} placeholder="Document # (e.g. DOC-ISO-01)" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              <input value={docTitle} onChange={(e) => setDocTitle(e.target.value)} placeholder="Document Title" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               <Button onClick={() => registerDoc.mutate()} disabled={!docNo || !docTitle}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Register Version</span>

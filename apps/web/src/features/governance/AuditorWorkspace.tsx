@@ -85,7 +85,7 @@ export function AuditorWorkspace({ token }: { token: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -96,9 +96,9 @@ export function AuditorWorkspace({ token }: { token: string }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Engagement Title (e.g. FY26 Q3 Statutory Audit)"
-            className="flex-1 min-w-[240px] rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+            className="flex-1 min-w-[240px] rounded-lg border border-slate-200 px-3 py-2 text-sm"
           />
-          <select value={scopeModule} onChange={(e) => setScopeModule(e.target.value)} className="rounded-[6px] border border-slate-200 px-3 py-2 text-sm">
+          <select value={scopeModule} onChange={(e) => setScopeModule(e.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
             <option value="finance">Finance</option>
             <option value="procurement">Procurement</option>
             <option value="inventory">Inventory</option>

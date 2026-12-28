@@ -53,9 +53,9 @@ export function SetupWizard({ token }: { token: string }) {
         {STEPS.map((label, idx) => (
           <li
             key={label}
-            className={`rounded-[6px] border px-2.5 py-2 text-xs font-medium ${
+            className={`rounded-lg border px-2.5 py-2 text-xs font-medium ${
               idx === step
-                ? 'border-[#1F4E9D] bg-[#EBF1FA] text-[#1F4E9D]'
+                ? 'border-indigo-600 bg-[#EBF1FA] text-indigo-600'
                 : idx < step
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                   : 'border-slate-200 bg-white text-slate-500'
@@ -74,7 +74,7 @@ export function SetupWizard({ token }: { token: string }) {
               <input
                 value={form.companyCode}
                 onChange={(e) => setForm({ ...form, companyCode: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -82,7 +82,7 @@ export function SetupWizard({ token }: { token: string }) {
               <input
                 value={form.companyName}
                 onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -90,7 +90,7 @@ export function SetupWizard({ token }: { token: string }) {
               <input
                 value={form.baseCurrency}
                 onChange={(e) => setForm({ ...form, baseCurrency: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -98,7 +98,7 @@ export function SetupWizard({ token }: { token: string }) {
               <input
                 value={form.timezone}
                 onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -111,7 +111,7 @@ export function SetupWizard({ token }: { token: string }) {
               <input
                 value={form.fiscalYearCode}
                 onChange={(e) => setForm({ ...form, fiscalYearCode: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -130,7 +130,7 @@ export function SetupWizard({ token }: { token: string }) {
               <input
                 value={form.branchCode}
                 onChange={(e) => setForm({ ...form, branchCode: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -138,7 +138,7 @@ export function SetupWizard({ token }: { token: string }) {
               <input
                 value={form.branchName}
                 onChange={(e) => setForm({ ...form, branchName: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -151,7 +151,7 @@ export function SetupWizard({ token }: { token: string }) {
               <input
                 value={form.adminFullName}
                 onChange={(e) => setForm({ ...form, adminFullName: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -160,7 +160,7 @@ export function SetupWizard({ token }: { token: string }) {
                 type="email"
                 value={form.adminEmail}
                 onChange={(e) => setForm({ ...form, adminEmail: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
             <div className="sm:col-span-2">
@@ -169,7 +169,7 @@ export function SetupWizard({ token }: { token: string }) {
                 type="password"
                 value={form.adminPassword}
                 onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
-                className="mt-1 w-full rounded-[6px] border border-slate-200 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
           </div>

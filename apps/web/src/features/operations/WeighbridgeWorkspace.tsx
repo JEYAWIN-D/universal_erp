@@ -155,7 +155,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
   return (
     <div className="space-y-4">
       {error && (
-        <div role="alert" className="rounded-[6px] border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
           {error}
         </div>
       )}
@@ -167,13 +167,13 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
               value={scaleCode}
               onChange={(e) => setScaleCode(e.target.value)}
               placeholder="Scale Code (e.g. WB-01)"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={scaleName}
               onChange={(e) => setScaleName(e.target.value)}
               placeholder="Scale Name (e.g. Main Gate 80T)"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <Button
               className="min-h-[44px]"
@@ -187,7 +187,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {scales.map((s) => (
               <span key={s.id} className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800">
-                <Scale className="h-3.5 w-3.5 text-[#1F4E9D]" aria-hidden="true" />
+                <Scale className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
                 {s.code} — {s.name} ({s.capacityKg} {s.unitCode})
               </span>
             ))}
@@ -199,7 +199,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
             <select
               value={effectiveScaleId}
               onChange={(e) => setSelectedScaleId(e.target.value)}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="">Select Scale</option>
               {scales.map((s) => (
@@ -209,7 +209,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
             <select
               value={direction}
               onChange={(e) => setDirection(e.target.value as 'INWARD' | 'OUTWARD')}
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             >
               <option value="INWARD">Inward (Supplier / GRN)</option>
               <option value="OUTWARD">Outward (Customer Dispatch)</option>
@@ -218,13 +218,13 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
               value={vehicleNo}
               onChange={(e) => setVehicleNo(e.target.value)}
               placeholder="Vehicle No (e.g. TN-43-AB-1234)"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
             <input
               value={driverName}
               onChange={(e) => setDriverName(e.target.value)}
               placeholder="Driver Name (optional)"
-              className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+              className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
             />
           </div>
           <Button
@@ -252,7 +252,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
                   : t.netWeight ?? '—';
 
               return (
-                <div key={t.id} className="rounded-[6px] border border-slate-200 p-4 space-y-3">
+                <div key={t.id} className="rounded-lg border border-slate-200 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-sm font-semibold text-slate-900">{t.ticketNumber}</span>
@@ -279,7 +279,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
                       value={gVal}
                       onChange={(e) => setGrossMap((m) => ({ ...m, [t.id]: e.target.value }))}
                       placeholder="Gross Weight (kg)"
-                      className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+                      className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
                     />
                     <input
                       type="number"
@@ -287,7 +287,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
                       value={tareVal}
                       onChange={(e) => setTareMap((m) => ({ ...m, [t.id]: e.target.value }))}
                       placeholder="Tare Weight (kg)"
-                      className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+                      className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
                     />
                     {!t.weightLocked ? (
                       <Button
@@ -310,7 +310,7 @@ export function WeighbridgeWorkspace({ token }: { token: string }) {
                           value={corrReasonMap[t.id] ?? ''}
                           onChange={(e) => setCorrReasonMap((m) => ({ ...m, [t.id]: e.target.value }))}
                           placeholder="Correction reason (mandatory)"
-                          className="min-h-[44px] rounded-[6px] border border-slate-200 px-3 text-sm"
+                          className="min-h-[44px] rounded-lg border border-slate-200 px-3 text-sm"
                         />
                         <Button
                           variant="secondary"
