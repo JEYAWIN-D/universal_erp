@@ -679,6 +679,7 @@ function BuyerMasterView({ token }: { token: string }) {
         {buyers.length === 0 ? (
           <p className="text-sm text-slate-600">No buyers registered yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
@@ -701,6 +702,7 @@ function BuyerMasterView({ token }: { token: string }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>

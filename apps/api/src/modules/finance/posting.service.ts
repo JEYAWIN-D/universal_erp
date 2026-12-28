@@ -59,7 +59,6 @@ export class PostingService {
 
       return {
         id: newUuidV7(),
-        tenantId: input.tenantId,
         lineNo: idx + 1,
         accountId: line.accountId,
         currencyCode: line.currencyCode,

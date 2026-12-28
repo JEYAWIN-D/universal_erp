@@ -163,6 +163,7 @@ function AuthenticatedShell({
   } = useUiStore();
 
   const [activeView, setActiveView] = useState<ViewKey>('dashboard');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -208,9 +209,14 @@ function AuthenticatedShell({
     if (session.mode === 'tenant') {
       recordRecentView(view);
     }
+    setMobileNavOpen(false);
     setCmdOpen(false);
     setQuickCreateOpen(false);
   }
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -278,11 +284,19 @@ function AuthenticatedShell({
   const activeNavMeta = TENANT_NAV_ITEMS.find((i) => i.key === activeView);
 
   return (
-    <div className={`flex min-h-screen ${theme === 'dark' ? 'bg-slate-900 text-slate-100' : 'bg-[#F8FAFC] text-[#0F172A]'}`}>
+    <div className={`flex min-h-screen ${theme === 'dark' ? 'dark bg-slate-950 text-slate-100' : 'bg-[#F8FAFC] text-[#0F172A]'}`}>
+      {mobileNavOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden"
+        />
+      )}
       <aside
-        className={`flex shrink-0 flex-col border-r border-slate-200 bg-white transition-all ${
-          sidebarCollapsed ? 'w-16' : 'w-64'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-slate-200 bg-white transition-all lg:static ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        } ${sidebarCollapsed ? 'w-64 lg:w-16' : 'w-64'}`}
         aria-label="Main navigation"
       >
         <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3.5">
@@ -413,8 +427,16 @@ function AuthenticatedShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 lg:px-6">
+        <header className="flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-4 lg:px-6">
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              className="rounded-[6px] border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:hidden"
+            >
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            </button>
             {session.mode === 'tenant' && companies.length > 0 && (
               <div className="hidden items-center gap-1.5 md:flex">
                 <select

@@ -63,7 +63,6 @@ export class SalesService {
 
         preparedLines.push({
           id: newUuidV7(),
-          tenantId: actor.tenantId,
           lineNo: i + 1,
           itemId: l.itemId,
           taxCodeId: l.taxCodeId ?? null,

@@ -12,18 +12,34 @@ import {
   PackageCheck,
   ShieldCheck,
   CalendarCheck,
+  Landmark,
+  Shield,
+  UserCheck,
+  Wrench,
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { apiFetch } from '../../lib/api.js';
 
-type DashboardRole = 'executive' | 'purchase' | 'production' | 'warehouse' | 'hr';
+type DashboardRole =
+  | 'executive'
+  | 'finance'
+  | 'sales'
+  | 'purchase'
+  | 'production'
+  | 'warehouse'
+  | 'qc'
+  | 'hr'
+  | 'security'
+  | 'employee';
 
 export function DashboardWorkspace({
   token,
   onNavigate,
 }: {
   token: string;
-  onNavigate: (view: 'po' | 'approvals' | 'sales' | 'hrms' | 'customers' | 'inventory' | 'operations' | 'vendors') => void;
+  onNavigate: (
+    view: 'po' | 'approvals' | 'sales' | 'hrms' | 'customers' | 'inventory' | 'operations' | 'vendors' | 'finance' | 'security' | 'workplacePlus',
+  ) => void;
 }) {
   const [role, setRole] = useState<DashboardRole>('executive');
 
@@ -76,7 +92,32 @@ export function DashboardWorkspace({
         qcInspections?: Array<{ id: string; result: string }>;
         shipments: Array<{ id: string; stage: string }>;
       }>('/api/v1/operations/summary', { token }),
-    enabled: Boolean(token && role === 'production'),
+    enabled: Boolean(token && (role === 'production' || role === 'qc')),
+  });
+  const journalsQuery = useQuery({
+    queryKey: ['finance-journals-dash'],
+    queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/finance/journals', { token }),
+    enabled: Boolean(token && role === 'finance'),
+  });
+  const salesOrdersQuery = useQuery({
+    queryKey: ['sales-orders-dash'],
+    queryFn: () => apiFetch<Array<{ id: string; status: string; totalAmount: string }>>('/api/v1/sales/orders', { token }),
+    enabled: Boolean(token && role === 'sales'),
+  });
+  const gatePassesQuery = useQuery({
+    queryKey: ['security-gate-passes-dash'],
+    queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/security/gate-passes', { token }),
+    enabled: Boolean(token && role === 'security'),
+  });
+  const meetingsQuery = useQuery({
+    queryKey: ['security-meetings-dash'],
+    queryFn: () => apiFetch<Array<{ id: string }>>('/api/v1/security/meetings', { token }),
+    enabled: Boolean(token && role === 'security'),
+  });
+  const helpdeskQuery = useQuery({
+    queryKey: ['workplace-helpdesk-dash'],
+    queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/operations/workplace/helpdesk', { token }),
+    enabled: Boolean(token && role === 'employee'),
   });
   const binsQuery = useQuery({
     queryKey: ['inventory-bins'],
@@ -101,7 +142,7 @@ export function DashboardWorkspace({
   const leavesQuery = useQuery({
     queryKey: ['g1-leaves'],
     queryFn: () => apiFetch<Array<{ id: string; status: string }>>('/api/v1/hrms/leaves', { token }),
-    enabled: Boolean(token && role === 'hr'),
+    enabled: Boolean(token && (role === 'hr' || role === 'employee')),
   });
 
   const pos = poQuery.data?.data ?? [];
@@ -139,6 +180,19 @@ export function DashboardWorkspace({
       { label: 'Stock Lots', value: balances.length, sub: 'Tracked balances', icon: Warehouse, onClick: () => onNavigate('inventory') },
       { label: 'Payroll Runs', value: payrollRuns.length, sub: `Net: ${totalPayrollNet.toLocaleString()}`, icon: Users, onClick: () => onNavigate('hrms') },
     ],
+    finance: [
+      { label: 'Sales Billed', value: totalSalesRev.toLocaleString(), sub: `${invoices.length} invoices`, icon: Receipt, onClick: () => onNavigate('sales') },
+      { label: 'Receivables Collected', value: totalCollected.toLocaleString(), sub: `Outstanding: ${(totalSalesRev - totalCollected).toLocaleString()}`, icon: Landmark, onClick: () => onNavigate('finance') },
+      { label: 'PO Commitments', value: totalPoSpend.toLocaleString(), sub: `${pos.length} orders`, icon: ShoppingCart, onClick: () => onNavigate('po') },
+      { label: 'Journal Entries', value: journalsQuery.data?.data?.length ?? 0, sub: 'Posted GL entries', icon: Landmark, onClick: () => onNavigate('finance') },
+      { label: 'Payroll Net', value: totalPayrollNet.toLocaleString(), sub: `${payrollRuns.length} runs`, icon: Users, onClick: () => onNavigate('hrms') },
+    ],
+    sales: [
+      { label: 'Sales Orders', value: salesOrdersQuery.data?.data?.length ?? 0, sub: 'Order pipeline', icon: Receipt, onClick: () => onNavigate('sales') },
+      { label: 'Sales Invoices', value: invoices.length, sub: `Billed: ${totalSalesRev.toLocaleString()}`, icon: Receipt, onClick: () => onNavigate('sales') },
+      { label: 'Collected', value: totalCollected.toLocaleString(), sub: 'Customer receipts', icon: Landmark, onClick: () => onNavigate('sales') },
+      { label: 'Customers', value: parties.filter((p) => p.partyType === 'CUSTOMER' || p.partyType === 'BOTH').length, sub: 'Active accounts', icon: Building2, onClick: () => onNavigate('customers') },
+    ],
     purchase: [
       { label: 'Total POs', value: pos.length, sub: `Spend: ${totalPoSpend.toLocaleString()}`, icon: ShoppingCart, onClick: () => onNavigate('po') },
       { label: 'Open / Submitted POs', value: pos.filter((p) => p.status === 'DRAFT' || p.status === 'SUBMITTED').length, sub: 'Awaiting approval/post', icon: Inbox, onClick: () => onNavigate('po') },
@@ -152,6 +206,12 @@ export function DashboardWorkspace({
       { label: 'QC Inspections', value: opsQuery.data?.data?.qcInspections?.length ?? 0, sub: 'Pass / Reject checks', icon: ShieldCheck, onClick: () => onNavigate('operations') },
       { label: 'Shipments', value: opsQuery.data?.data?.shipments?.length ?? 0, sub: 'Dispatch pipeline', icon: Receipt, onClick: () => onNavigate('operations') },
     ],
+    qc: [
+      { label: 'QC Inspections', value: opsQuery.data?.data?.qcInspections?.length ?? 0, sub: 'Total recorded', icon: ShieldCheck, onClick: () => onNavigate('operations') },
+      { label: 'QC Passed', value: (opsQuery.data?.data?.qcInspections ?? []).filter((q) => q.result === 'PASS' || q.result === 'PASSED').length, sub: 'Approved lots', icon: PackageCheck, onClick: () => onNavigate('operations') },
+      { label: 'QC Rejected / Hold', value: (opsQuery.data?.data?.qcInspections ?? []).filter((q) => q.result !== 'PASS' && q.result !== 'PASSED').length, sub: 'Quarantine / Rework', icon: Wrench, onClick: () => onNavigate('operations') },
+      { label: 'Production Orders', value: opsQuery.data?.data?.productionOrders?.length ?? 0, sub: 'In shop floor', icon: Factory, onClick: () => onNavigate('operations') },
+    ],
     warehouse: [
       { label: 'Stock Lots', value: balances.length, sub: 'Active balances', icon: Warehouse, onClick: () => onNavigate('inventory') },
       { label: 'Total Qty On Hand', value: balances.reduce((a, b) => a + Number(b.qtyOnHand || 0), 0).toFixed(2), sub: 'All warehouses', icon: PackageCheck, onClick: () => onNavigate('inventory') },
@@ -164,6 +224,16 @@ export function DashboardWorkspace({
       { label: 'Leave Requests', value: leavesQuery.data?.data?.length ?? 0, sub: 'Submitted & approved', icon: Inbox, onClick: () => onNavigate('hrms') },
       { label: 'Payroll Runs', value: payrollRuns.length, sub: `Net: ${totalPayrollNet.toLocaleString()}`, icon: Receipt, onClick: () => onNavigate('hrms') },
     ],
+    security: [
+      { label: 'Gate Passes', value: gatePassesQuery.data?.data?.length ?? 0, sub: 'Visitor & vehicle logs', icon: Shield, onClick: () => onNavigate('security') },
+      { label: 'Active Inside Gate', value: (gatePassesQuery.data?.data ?? []).filter((g) => g.status === 'CHECKED_IN').length, sub: 'Currently on premises', icon: UserCheck, onClick: () => onNavigate('security') },
+      { label: 'Room Bookings', value: meetingsQuery.data?.data?.length ?? 0, sub: 'Reception schedule', icon: CalendarCheck, onClick: () => onNavigate('security') },
+    ],
+    employee: [
+      { label: 'My Leave Requests', value: leavesQuery.data?.data?.length ?? 0, sub: 'Submitted & approved', icon: CalendarCheck, onClick: () => onNavigate('workplacePlus') },
+      { label: 'Helpdesk Tickets', value: helpdeskQuery.data?.data?.length ?? 0, sub: 'IT & facility requests', icon: Inbox, onClick: () => onNavigate('workplacePlus') },
+      { label: 'Pending Approvals', value: pendingApprovals, sub: 'Action items', icon: ShieldCheck, onClick: () => onNavigate('approvals') },
+    ],
   }[role];
 
   return (
@@ -173,14 +243,19 @@ export function DashboardWorkspace({
         title="Enterprise Role Dashboards"
         description="Interactive live metrics computed from PostgreSQL transactions. Click any card to drill down."
         actions={
-          <div className="flex flex-wrap gap-1 rounded-[8px] border border-slate-200 bg-white p-1" role="tablist" aria-label="Dashboard role switcher">
+          <div className="flex max-w-full flex-wrap gap-1 rounded-[8px] border border-slate-200 bg-white p-1" role="tablist" aria-label="Dashboard role switcher">
             {(
               [
-                ['executive', 'Executive'],
+                ['executive', 'MD / Executive'],
+                ['finance', 'CFO / Finance'],
+                ['sales', 'Sales & CRM'],
                 ['purchase', 'Purchase'],
                 ['production', 'Production'],
                 ['warehouse', 'Warehouse'],
+                ['qc', 'QC & Maint'],
                 ['hr', 'HR & Payroll'],
+                ['security', 'Security & Front Office'],
+                ['employee', 'Employee ESS'],
               ] as Array<[DashboardRole, string]>
             ).map(([k, label]) => (
               <button

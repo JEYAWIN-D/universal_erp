@@ -219,6 +219,7 @@ export function HrmsWorkspace({ token }: { token: string }) {
           {payslips.length === 0 ? (
             <p className="text-sm text-slate-600">No payslips generated for this run yet.</p>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
@@ -246,6 +247,7 @@ export function HrmsWorkspace({ token }: { token: string }) {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </Card>
       )}

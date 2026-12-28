@@ -32,6 +32,7 @@ function createFinanceHarness() {
       create: async ({ data }: any) => {
         const lines = data.lines.create.map((l: any) => ({
           ...l,
+          tenantId: l.tenantId ?? data.tenantId,
           journalEntryId: data.id,
           account: accounts.get(l.accountId),
         }));

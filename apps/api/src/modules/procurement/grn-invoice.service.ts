@@ -63,7 +63,6 @@ export class GrnInvoiceService {
       let totalReceivedValue = new Decimal(0);
       const grnLines: Array<{
         id: string;
-        tenantId: string;
         purchaseOrderLineId: string;
         itemId: string;
         batchNo: string;
@@ -80,7 +79,7 @@ export class GrnInvoiceService {
         const qty = new Decimal(line.receivedQty);
         totalReceivedValue = totalReceivedValue.plus(qty.times(unitCost).toDecimalPlaces(4, Decimal.ROUND_HALF_UP));
 
-        const targetStatus = input.qcRequired === false ? 'AVAILABLE' : 'QC_PENDING';
+        const targetStatus = input.qcRequired === false ? 'AVAILABLE' : 'QUARANTINE';
 
         await this.inventory.recordMovement(tx, {
           tenantId: actor.tenantId,
@@ -97,7 +96,6 @@ export class GrnInvoiceService {
 
         grnLines.push({
           id: newUuidV7(),
-          tenantId: actor.tenantId,
           purchaseOrderLineId: line.purchaseOrderLineId,
           itemId: line.itemId,
           batchNo: line.batchNo,

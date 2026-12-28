@@ -68,7 +68,6 @@ export class PurchaseOrderService {
         subtotal = subtotal.add(lineTotal);
         return {
           id: newUuidV7(),
-          tenantId: actor.tenantId,
           lineNo: idx + 1,
           itemId: line.itemId,
           description: line.description,

@@ -130,6 +130,7 @@ export function RequisitionsTab({ token, companies, items }: Pick<LookupProps, '
         {rows.length === 0 ? (
           <p className="text-sm text-slate-600">No purchase requisitions recorded yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
@@ -150,6 +151,7 @@ export function RequisitionsTab({ token, companies, items }: Pick<LookupProps, '
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>
@@ -370,6 +372,7 @@ export function GrnTab({ token, companies, orders }: Pick<LookupProps, 'token' |
         {grns.length === 0 ? (
           <p className="text-sm text-slate-600">No Goods Receipts posted yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
@@ -388,6 +391,7 @@ export function GrnTab({ token, companies, orders }: Pick<LookupProps, 'token' |
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>
@@ -485,6 +489,7 @@ export function VendorInvoicesTab({ token, companies, parties, orders }: Pick<Lo
         {invoices.length === 0 ? (
           <p className="text-sm text-slate-600">No Vendor Invoices posted yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
@@ -510,6 +515,7 @@ export function VendorInvoicesTab({ token, companies, parties, orders }: Pick<Lo
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>
@@ -577,6 +583,7 @@ export function VendorsTab({ token }: { token: string }) {
         {vendors.length === 0 ? (
           <p className="text-sm text-slate-600">No vendors added yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
@@ -597,6 +604,7 @@ export function VendorsTab({ token }: { token: string }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>

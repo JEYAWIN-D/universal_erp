@@ -89,6 +89,7 @@ export function EmployeesTab({ token, companyId }: { token: string; companyId: s
         {employees.length === 0 ? (
           <p className="text-sm text-slate-600">No employees registered yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
@@ -109,6 +110,7 @@ export function EmployeesTab({ token, companyId }: { token: string; companyId: s
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>
@@ -188,6 +190,7 @@ export function AttendanceTab({ token }: { token: string }) {
         {logs.length === 0 ? (
           <p className="text-sm text-slate-600">No attendance logs recorded yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
@@ -208,6 +211,7 @@ export function AttendanceTab({ token }: { token: string }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>
@@ -322,6 +326,7 @@ export function PaySchemesTab({ token }: { token: string }) {
         {schemes.length === 0 ? (
           <p className="text-sm text-slate-600">No wage schemes configured yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
               <tr><th className="px-3 py-2">Code</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Basis</th><th className="px-3 py-2 text-right">Base Rate</th><th className="px-3 py-2">Formula</th></tr>
@@ -338,6 +343,7 @@ export function PaySchemesTab({ token }: { token: string }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>
