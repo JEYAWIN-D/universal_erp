@@ -4,6 +4,7 @@ interface UiState {
   sidebarCollapsed: boolean;
   density: 'comfortable' | 'compact';
   theme: 'light' | 'dark';
+  language: 'en' | 'ta';
   activeCompanyId: string;
   activeBranchId: string;
   favorites: string[];
@@ -11,6 +12,7 @@ interface UiState {
   toggleSidebar: () => void;
   setDensity: (density: 'comfortable' | 'compact') => void;
   toggleTheme: () => void;
+  toggleLanguage: () => void;
   setActiveCompanyId: (id: string) => void;
   setActiveBranchId: (id: string) => void;
   toggleFavorite: (view: string) => void;
@@ -38,6 +40,7 @@ export const useUiStore = create<UiState>((set) => ({
   sidebarCollapsed: false,
   density: 'comfortable',
   theme: (typeof localStorage !== 'undefined' && localStorage.getItem('erp_theme') === 'dark') ? 'dark' : 'light',
+  language: (typeof localStorage !== 'undefined' && localStorage.getItem('erp_lang') === 'ta') ? 'ta' : 'en',
   activeCompanyId: '',
   activeBranchId: '',
   favorites: readStoredList('erp_favorites'),
@@ -53,6 +56,16 @@ export const useUiStore = create<UiState>((set) => ({
         // ignore
       }
       return { theme: next };
+    }),
+  toggleLanguage: () =>
+    set((s) => {
+      const next = s.language === 'en' ? 'ta' : 'en';
+      try {
+        localStorage.setItem('erp_lang', next);
+      } catch {
+        // ignore
+      }
+      return { language: next };
     }),
   setActiveCompanyId: (activeCompanyId) => set({ activeCompanyId, activeBranchId: '' }),
   setActiveBranchId: (activeBranchId) => set({ activeBranchId }),

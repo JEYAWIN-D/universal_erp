@@ -287,4 +287,60 @@ export class EhsWorkplaceService {
       };
     });
   }
+
+  async listContractors(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'org.companies.company.read' });
+    const now = Date.now();
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const rows = await tx.contractor.findMany({
+        where: { tenantId: actor.tenantId },
+        orderBy: { name: 'asc' },
+      });
+      return rows.map((c) => ({
+        ...c,
+        isLicenceExpired: c.licenceExpiryAt !== null && c.licenceExpiryAt.getTime() < now,
+      }));
+    });
+  }
+
+  async createContractor(
+    actor: AuthenticatedActor,
+    input: {
+      code: string;
+      name: string;
+      licenceNo?: string;
+      licenceExpiryAt?: string;
+      pfCode?: string;
+      esiCode?: string;
+      workerCount?: number;
+    },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'org.companies.company.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const created = await tx.contractor.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          code: input.code.trim().toUpperCase(),
+          name: input.name.trim(),
+          licenceNo: input.licenceNo ?? null,
+          licenceExpiryAt: input.licenceExpiryAt ? new Date(input.licenceExpiryAt) : null,
+          pfCode: input.pfCode ?? null,
+          esiCode: input.esiCode ?? null,
+          workerCount: input.workerCount ?? 0,
+        },
+      });
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'CONTRACTOR_CREATED',
+        entityType: 'CONTRACTOR',
+        entityId: created.id,
+        afterJson: { code: created.code, name: created.name },
+        correlationId,
+      });
+      return created;
+    });
+  }
 }

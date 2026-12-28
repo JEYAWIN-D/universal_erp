@@ -200,4 +200,50 @@ export class GovernanceService {
       }),
     );
   }
+
+  /**
+   * Admin-only System Health & Observability Dashboard (Section 41).
+   */
+  async getSystemHealth(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'audit.events.audit_event.read' });
+    const started = Date.now();
+    const staleCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT 1`;
+      const dbLatencyMs = Date.now() - started;
+
+      const [pendingOutbox, failedOutbox, activeDevices, staleDevices, storedFiles, recentSecurityEvents] =
+        await Promise.all([
+          tx.outboxEvent.count({ where: { tenantId: actor.tenantId, processedAt: null } }),
+          tx.outboxEvent.count({
+            where: { tenantId: actor.tenantId, processedAt: null, createdAt: { lt: staleCutoff } },
+          }),
+          tx.deviceSession.count({ where: { tenantId: actor.tenantId, revokedAt: null } }),
+          tx.deviceSession.count({
+            where: { tenantId: actor.tenantId, revokedAt: null, createdAt: { lt: staleCutoff } },
+          }),
+          tx.fileObject.count({ where: { tenantId: actor.tenantId } }),
+          tx.auditEvent.count({
+            where: {
+              tenantId: actor.tenantId,
+              createdAt: { gte: staleCutoff },
+              action: { in: ['LOGIN_FAILED', 'PERMISSION_DENIED'] },
+            },
+          }),
+        ]);
+
+      return {
+        status: failedOutbox > 0 ? 'DEGRADED' : 'HEALTHY',
+        dbLatencyMs,
+        uptimeSeconds: Math.floor(process.uptime()),
+        memoryRssMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+        outbox: { pending: pendingOutbox, failed: failedOutbox },
+        devices: { active: activeDevices, staleUnsynced24h: staleDevices },
+        storedFiles,
+        securityEvents24h: recentSecurityEvents,
+        checkedAt: new Date().toISOString(),
+      };
+    });
+  }
 }

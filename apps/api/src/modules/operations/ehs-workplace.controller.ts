@@ -125,4 +125,28 @@ export class EhsWorkplaceController {
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     return { data: await this.svc.getEssSummary(req.actor), meta: { requestId } };
   }
+
+  @Get('hrms/contractors')
+  async listContractors(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.svc.listContractors(req.actor), meta: { requestId } };
+  }
+
+  @Post('hrms/contractors')
+  async createContractor(
+    @Req() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      code: string;
+      name: string;
+      licenceNo?: string;
+      licenceExpiryAt?: string;
+      pfCode?: string;
+      esiCode?: string;
+      workerCount?: number;
+    },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.svc.createContractor(req.actor, body, requestId), meta: { requestId } };
+  }
 }

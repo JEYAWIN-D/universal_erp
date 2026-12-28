@@ -2627,3 +2627,102 @@ model HelpdeskTicket {
   @@map("helpdesk_tickets")
   @@schema("app")
 }
+
+// ============================================================================
+// PHASE 4 (MASTER) — JOB WORK, RECALL CASES & CONTRACTOR COMPLIANCE
+// ============================================================================
+
+model JobWorkOrder {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  challanNumber     String    @map("challan_number")
+  vendorId          String    @map("vendor_id") @db.Uuid
+  productionOrderId String?   @map("production_order_id") @db.Uuid
+  itemId            String    @map("item_id") @db.Uuid
+  qtySent           Decimal   @map("qty_sent") @db.Decimal(18, 6)
+  qtyReceived       Decimal   @default(0) @map("qty_received") @db.Decimal(18, 6)
+  lossQty           Decimal   @default(0) @map("loss_qty") @db.Decimal(18, 6)
+  jobCharges        Decimal   @default(0) @map("job_charges") @db.Decimal(19, 4)
+  dueDate           DateTime? @map("due_date") @db.Timestamptz(6)
+  status            String    @default("SENT") // SENT, PARTIAL_RECEIVED, COMPLETED
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String    @map("created_by") @db.Uuid
+
+  @@unique([tenantId, challanNumber])
+  @@index([tenantId, status])
+  @@map("job_work_orders")
+  @@schema("app")
+}
+
+model RecallCase {
+  id                String   @id @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  recallNumber      String   @map("recall_number")
+  traceCode         String   @map("trace_code")
+  reason            String
+  severity          String   @default("HIGH") // MEDIUM, HIGH, CRITICAL
+  blockedStockQty   Decimal  @default(0) @map("blocked_stock_qty") @db.Decimal(18, 6)
+  blockedBatchCount Int      @default(0) @map("blocked_batch_count")
+  status            String   @default("BLOCKED") // OPEN, BLOCKED, NOTIFIED, CLOSED
+  initiatedBy       String   @map("initiated_by") @db.Uuid
+  initiatedAt       DateTime @default(now()) @map("initiated_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, recallNumber])
+  @@index([tenantId, traceCode])
+  @@map("recall_cases")
+  @@schema("app")
+}
+
+model Contractor {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  code            String
+  name            String
+  licenceNo       String?   @map("licence_no")
+  licenceExpiryAt DateTime? @map("licence_expiry_at") @db.Timestamptz(6)
+  pfCode          String?   @map("pf_code")
+  esiCode         String?   @map("esi_code")
+  workerCount     Int       @default(0) @map("worker_count")
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, code])
+  @@map("contractors")
+  @@schema("app")
+}
+
+// ============================================================================
+// PHASE 5 (MASTER) — VERSIONED PRICE LISTS
+// ============================================================================
+
+model PriceList {
+  id            String          @id @db.Uuid
+  tenantId      String          @map("tenant_id") @db.Uuid
+  code          String
+  name          String
+  currencyCode  String          @default("INR") @map("currency_code") @db.Char(3)
+  customerId    String?         @map("customer_id") @db.Uuid
+  effectiveFrom DateTime        @map("effective_from") @db.Timestamptz(6)
+  effectiveTo   DateTime?       @map("effective_to") @db.Timestamptz(6)
+  isActive      Boolean         @default(true) @map("is_active")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  items         PriceListItem[]
+
+  @@unique([tenantId, code])
+  @@map("price_lists")
+  @@schema("app")
+}
+
+model PriceListItem {
+  id          String    @id @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  priceListId String    @map("price_list_id") @db.Uuid
+  itemId      String    @map("item_id") @db.Uuid
+  unitPrice   Decimal   @map("unit_price") @db.Decimal(19, 4)
+  discountPct Decimal   @default(0) @map("discount_pct") @db.Decimal(5, 2)
+  priceList   PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, priceListId, itemId])
+  @@map("price_list_items")
+  @@schema("app")
+}

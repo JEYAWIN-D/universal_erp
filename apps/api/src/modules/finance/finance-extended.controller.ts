@@ -67,4 +67,13 @@ export class FinanceExtendedController {
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     return { data: await this.ext.getApArAgeing(req.actor), meta: { requestId } };
   }
+
+  @Post('cogs/dispatch')
+  async postDispatchCogs(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { companyId: string; dispatchId: string; cogsAmount: string; currencyCode?: string },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.ext.postDispatchCogs(req.actor, body, requestId), meta: { requestId } };
+  }
 }

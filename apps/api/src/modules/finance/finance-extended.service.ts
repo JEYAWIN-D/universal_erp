@@ -4,6 +4,7 @@ import { PrismaClient, newUuidV7, withTenantTransaction } from '@custom-erp/db';
 import type { AuthenticatedActor } from '@custom-erp/shared-types';
 import { PolicyService } from '../iam/policy.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { PostingService } from './posting.service.js';
 
 @Injectable()
 export class FinanceExtendedService {
@@ -11,6 +12,7 @@ export class FinanceExtendedService {
     private readonly prisma: PrismaClient,
     private readonly policy: PolicyService,
     private readonly audit: AuditService,
+    private readonly posting?: PostingService,
   ) {}
 
   async reconcileBankLine(
@@ -178,6 +180,63 @@ export class FinanceExtendedService {
         receivables: receivables.map((r) => ({ ...r, outstanding: r.outstanding.toFixed(4) })),
         payables: payables.map((p) => ({ ...p, outstanding: p.outstanding.toFixed(4) })),
       };
+    });
+  }
+
+  /**
+   * Dispatch -> Cost of Goods Sold (COGS) automated double-entry posting (Section 24).
+   */
+  async postDispatchCogs(
+    actor: AuthenticatedActor,
+    input: { companyId: string; dispatchId: string; cogsAmount: string; currencyCode?: string },
+    correlationId: string,
+  ) {
+    this.policy.assertCan({ actor, permission: 'finance.journals.journal_entry.post' });
+    const amount = new Decimal(input.cogsAmount).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+
+    return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
+      const period = await tx.accountingPeriod.findFirst({
+        where: { tenantId: actor.tenantId, status: 'OPEN', fiscalYear: { companyId: input.companyId } },
+        orderBy: { startsAt: 'desc' },
+      });
+      const cogsAcc = await tx.account.findFirst({
+        where: { tenantId: actor.tenantId, companyId: input.companyId, code: '5000' },
+      });
+      const invAcc = await tx.account.findFirst({
+        where: { tenantId: actor.tenantId, companyId: input.companyId, code: '1200' },
+      });
+
+      let journalId: string | null = null;
+      if (this.posting && period && cogsAcc && invAcc && amount.gt(0)) {
+        const journal = await this.posting.postJournal(tx, {
+          tenantId: actor.tenantId,
+          companyId: input.companyId,
+          fiscalYearId: period.fiscalYearId,
+          periodId: period.id,
+          sourceDocType: 'DISPATCH_COGS',
+          sourceDocId: input.dispatchId,
+          postingDate: new Date(),
+          description: `Dispatch COGS for Shipment ${input.dispatchId}`,
+          actorId: actor.userId,
+          lines: [
+            { accountId: cogsAcc.id, currencyCode: input.currencyCode ?? 'INR', debit: amount.toFixed(4), credit: '0' },
+            { accountId: invAcc.id, currencyCode: input.currencyCode ?? 'INR', debit: '0', credit: amount.toFixed(4) },
+          ],
+        });
+        journalId = journal.id;
+      }
+
+      await this.audit.recordEvent(tx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'DISPATCH_COGS_POSTED',
+        entityType: 'DISPATCH_SHIPMENT',
+        entityId: input.dispatchId,
+        afterJson: { cogsAmount: amount.toFixed(4), journalId },
+        correlationId,
+      });
+
+      return { dispatchId: input.dispatchId, cogsAmount: amount.toFixed(4), journalId };
     });
   }
 }

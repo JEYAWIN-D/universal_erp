@@ -43,4 +43,27 @@ export class CrmController {
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
     return { data: await this.crm.createQuotationRevision(req.actor, body), meta: { requestId } };
   }
+
+  @Get('price-lists')
+  async listPriceLists(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.crm.listPriceLists(req.actor), meta: { requestId } };
+  }
+
+  @Post('price-lists')
+  async createPriceList(
+    @Req() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      code: string;
+      name: string;
+      currencyCode?: string;
+      customerId?: string;
+      effectiveFrom: string;
+      items?: Array<{ itemId: string; unitPrice: string; discountPct?: string }>;
+    },
+  ) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.crm.createPriceList(req.actor, body), meta: { requestId } };
+  }
 }

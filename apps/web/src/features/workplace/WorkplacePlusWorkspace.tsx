@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, StatusBadge } from '@custom-erp/ui';
-import { Award, Flame, GraduationCap, LifeBuoy, UserCheck, Zap } from 'lucide-react';
+import { Award, Building, Flame, GraduationCap, LifeBuoy, UserCheck, Zap } from 'lucide-react';
 import { apiFetch, ApiClientError } from '../../lib/api.js';
 
-type TabKey = 'ehs' | 'utilities' | 'training' | 'helpdesk' | 'ess';
+type TabKey = 'ehs' | 'utilities' | 'training' | 'helpdesk' | 'contractors' | 'ess';
 
 export function WorkplacePlusWorkspace({ token }: { token: string }) {
   const queryClient = useQueryClient();
@@ -20,6 +20,9 @@ export function WorkplacePlusWorkspace({ token }: { token: string }) {
   const [ticketSubject, setTicketSubject] = useState('');
   const [courseName, setCourseName] = useState('Machine Safety & LOTO');
   const [empId, setEmpId] = useState('');
+  const [contrCode, setContrCode] = useState('');
+  const [contrName, setContrName] = useState('');
+  const [contrWorkers, setContrWorkers] = useState('10');
   const [error, setError] = useState<string | null>(null);
 
   const incidentsQuery = useQuery({
@@ -79,6 +82,30 @@ export function WorkplacePlusWorkspace({ token }: { token: string }) {
         myTickets: unknown[];
       }>('/api/v1/ess/me', { token }),
     enabled: Boolean(token) && tab === 'ess',
+  });
+
+  const contractorsQuery = useQuery({
+    queryKey: ['hrms-contractors'],
+    queryFn: () =>
+      apiFetch<Array<{ id: string; code: string; name: string; workerCount: number; isLicenceExpired: boolean }>>(
+        '/api/v1/hrms/contractors',
+        { token },
+      ),
+    enabled: Boolean(token) && tab === 'contractors',
+  });
+
+  const createContractor = useMutation({
+    mutationFn: () =>
+      apiFetch('/api/v1/hrms/contractors', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ code: contrCode, name: contrName, workerCount: Number(contrWorkers) || 0 }),
+      }),
+    onSuccess: () => {
+      setContrCode('');
+      setContrName('');
+      void queryClient.invalidateQueries({ queryKey: ['hrms-contractors'] });
+    },
   });
 
   const createIncident = useMutation({
@@ -165,6 +192,7 @@ export function WorkplacePlusWorkspace({ token }: { token: string }) {
             ['utilities', 'Utilities & Energy', Zap],
             ['training', 'Training & Auth', GraduationCap],
             ['helpdesk', 'Helpdesk', LifeBuoy],
+            ['contractors', 'Contractors', Building],
             ['ess', 'Self-Service (ESS)', UserCheck],
           ].map(([key, label, Icon]) => {
             const Ic = Icon as React.ComponentType<{ className?: string }>;
@@ -313,6 +341,25 @@ export function WorkplacePlusWorkspace({ token }: { token: string }) {
               <div key={t.id} className="flex items-center justify-between py-2">
                 <span><strong className="font-mono">{t.ticketNumber}</strong> [{t.category}] — {t.subject}</span>
                 <StatusBadge status={t.status} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {tab === 'contractors' && (
+        <Card title="Contractor Master & Compliance">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+            <input value={contrCode} onChange={(e) => setContrCode(e.target.value)} placeholder="Code (e.g. CTR-01)" className="min-h-[44px] rounded border border-slate-200 px-3 text-sm" />
+            <input value={contrName} onChange={(e) => setContrName(e.target.value)} placeholder="Contractor Name" className="min-h-[44px] rounded border border-slate-200 px-3 text-sm" />
+            <input type="number" value={contrWorkers} onChange={(e) => setContrWorkers(e.target.value)} placeholder="Workers" className="min-h-[44px] rounded border border-slate-200 px-3 text-sm" />
+            <Button className="min-h-[44px]" disabled={!contrCode || !contrName} onClick={() => createContractor.mutate()}>Add Contractor</Button>
+          </div>
+          <div className="mt-3 divide-y divide-slate-200 text-xs">
+            {(contractorsQuery.data?.data ?? []).map((c) => (
+              <div key={c.id} className="flex items-center justify-between py-2">
+                <span><strong className="font-mono">{c.code}</strong> — {c.name} ({c.workerCount} workers)</span>
+                <StatusBadge status={c.isLicenceExpired ? 'EXPIRED' : 'ACTIVE'} />
               </div>
             ))}
           </div>

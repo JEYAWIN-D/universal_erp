@@ -147,6 +147,7 @@ function AuthenticatedShell({
     sidebarCollapsed,
     density,
     theme,
+    language,
     activeCompanyId,
     activeBranchId,
     favorites,
@@ -154,6 +155,7 @@ function AuthenticatedShell({
     toggleSidebar,
     setDensity,
     toggleTheme,
+    toggleLanguage,
     setActiveCompanyId,
     setActiveBranchId,
     toggleFavorite,
@@ -538,6 +540,14 @@ function AuthenticatedShell({
               className="rounded-[6px] border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-500" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              aria-label="Toggle language"
+              className="rounded-[6px] border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              {language === 'en' ? 'EN' : 'தமிழ்'}
             </button>
             <button
               type="button"

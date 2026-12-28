@@ -108,4 +108,55 @@ export class CrmService {
       }),
     );
   }
+
+  async listPriceLists(actor: AuthenticatedActor) {
+    this.policy.assertCan({ actor, permission: 'sales.orders.sales_order.read' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.priceList.findMany({
+        where: { tenantId: actor.tenantId },
+        include: { items: true },
+        orderBy: { effectiveFrom: 'desc' },
+        take: 50,
+      }),
+    );
+  }
+
+  async createPriceList(
+    actor: AuthenticatedActor,
+    input: {
+      code: string;
+      name: string;
+      currencyCode?: string;
+      customerId?: string;
+      effectiveFrom: string;
+      items?: Array<{ itemId: string; unitPrice: string; discountPct?: string }>;
+    },
+  ) {
+    this.policy.assertCan({ actor, permission: 'sales.orders.sales_order.create' });
+    return withTenantTransaction(this.prisma, actor.tenantId, (tx) =>
+      tx.priceList.create({
+        data: {
+          id: newUuidV7(),
+          tenantId: actor.tenantId,
+          code: input.code.trim().toUpperCase(),
+          name: input.name.trim(),
+          currencyCode: input.currencyCode ?? 'INR',
+          customerId: input.customerId ?? null,
+          effectiveFrom: new Date(input.effectiveFrom),
+          items: input.items?.length
+            ? {
+                create: input.items.map((it) => ({
+                  id: newUuidV7(),
+                  tenantId: actor.tenantId,
+                  itemId: it.itemId,
+                  unitPrice: it.unitPrice,
+                  discountPct: it.discountPct ?? '0',
+                })),
+              }
+            : undefined,
+        },
+        include: { items: true },
+      }),
+    );
+  }
 }

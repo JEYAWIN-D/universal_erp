@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, StatusBadge } from '@custom-erp/ui';
-import { ArrowLeft, ArrowRight, GitCommit, Search } from 'lucide-react';
-import { apiFetch } from '../../lib/api.js';
+import { AlertOctagon, ArrowLeft, ArrowRight, GitCommit, Search } from 'lucide-react';
+import { apiFetch, ApiClientError } from '../../lib/api.js';
 
 interface TraceResult {
   traceCode: string;
@@ -21,13 +21,52 @@ interface TraceResult {
 }
 
 export function TraceabilityWorkspace({ token }: { token: string }) {
+  const queryClient = useQueryClient();
   const [inputCode, setInputCode] = useState('FG-001');
   const [activeCode, setActiveCode] = useState('');
+  const [recallReason, setRecallReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   const traceQuery = useQuery({
     queryKey: ['trace-genealogy', activeCode],
     queryFn: () => apiFetch<TraceResult>(`/api/v1/trace/${encodeURIComponent(activeCode)}`, { token }),
     enabled: Boolean(token && activeCode),
+  });
+
+  const recallsQuery = useQuery({
+    queryKey: ['trace-recalls'],
+    queryFn: () =>
+      apiFetch<Array<{ id: string; recallNumber: string; traceCode: string; reason: string; blockedStockQty: string; status: string }>>(
+        '/api/v1/trace/recalls/list',
+        { token },
+      ),
+    enabled: Boolean(token),
+  });
+
+  const jobWorkQuery = useQuery({
+    queryKey: ['trace-jobwork'],
+    queryFn: () =>
+      apiFetch<Array<{ id: string; challanNumber: string; qtySent: string; qtyReceived: string; status: string; isOverdue: boolean }>>(
+        '/api/v1/trace/job-work/orders',
+        { token },
+      ),
+    enabled: Boolean(token),
+  });
+
+  const recallMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/api/v1/trace/recalls', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ traceCode: activeCode || inputCode, reason: recallReason, severity: 'CRITICAL' }),
+      }),
+    onSuccess: () => {
+      setRecallReason('');
+      setError(null);
+      void queryClient.invalidateQueries({ queryKey: ['trace-recalls'] });
+      void queryClient.invalidateQueries({ queryKey: ['inventory-balances'] });
+    },
+    onError: (err) => setError(err instanceof ApiClientError ? err.problem.detail : 'Recall initiation failed.'),
   });
 
   const data = traceQuery.data?.data;
@@ -41,7 +80,12 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
         </p>
       </div>
 
-      <Card title="Trace Lookup">
+      <Card title="Trace Lookup & Recall Action">
+        {error && (
+          <div role="alert" className="mb-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+            {error}
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <input
             value={inputCode}
@@ -56,6 +100,21 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
           >
             <Search className="h-4 w-4" aria-hidden="true" />
             <span>Trace Genealogy</span>
+          </Button>
+          <input
+            value={recallReason}
+            onChange={(e) => setRecallReason(e.target.value)}
+            placeholder="Recall reason (if initiating recall)"
+            className="min-h-[44px] flex-1 rounded-[6px] border border-slate-200 px-3 text-sm"
+          />
+          <Button
+            variant="danger"
+            className="min-h-[44px]"
+            disabled={!inputCode.trim() || !recallReason.trim()}
+            onClick={() => recallMutation.mutate()}
+          >
+            <AlertOctagon className="h-4 w-4" aria-hidden="true" />
+            <span>Block &amp; Recall</span>
           </Button>
         </div>
       </Card>
@@ -141,6 +200,33 @@ export function TraceabilityWorkspace({ token }: { token: string }) {
           </Card>
         </div>
       )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card title={`Recall Cases (${recallsQuery.data?.data?.length ?? 0})`}>
+          <div className="divide-y divide-slate-200 text-xs">
+            {(recallsQuery.data?.data ?? []).map((r) => (
+              <div key={r.id} className="flex items-center justify-between py-2">
+                <span><strong className="font-mono">{r.recallNumber}</strong> [{r.traceCode}] — {r.reason}</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono">Blocked: {r.blockedStockQty}</span>
+                  <StatusBadge status={r.status} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card title={`Subcontracting / Job Work Challans (${jobWorkQuery.data?.data?.length ?? 0})`}>
+          <div className="divide-y divide-slate-200 text-xs">
+            {(jobWorkQuery.data?.data ?? []).map((j) => (
+              <div key={j.id} className="flex items-center justify-between py-2">
+                <span className="font-mono font-semibold">{j.challanNumber}</span>
+                <span>Sent: {j.qtySent} | Recv: {j.qtyReceived}</span>
+                <StatusBadge status={j.isOverdue ? 'OVERDUE' : j.status} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

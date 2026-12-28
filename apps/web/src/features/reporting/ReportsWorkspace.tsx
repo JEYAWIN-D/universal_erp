@@ -3,6 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button, Card } from '@custom-erp/ui';
 import { Play, Download, Factory, BellRing } from 'lucide-react';
 import { apiFetch, ApiClientError } from '../../lib/api.js';
+import { EnterpriseDataTable } from '../../components/EnterpriseDataTable.js';
 
 interface ModuleDigest {
   procurement: { purchaseOrders: number; totalPoValue: string; goodsReceipts: number };
@@ -174,26 +175,16 @@ export function ReportsWorkspace({ token }: { token: string }) {
         {rows.length === 0 ? (
           <p className="text-sm text-slate-600">Select columns and click Run Report to view results.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  {selectedColumns.map((c) => (
-                    <th key={c} className="px-3 py-2">{c}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {rows.map((r, i) => (
-                  <tr key={i}>
-                    {selectedColumns.map((c) => (
-                      <td key={c} className="px-3 py-2 text-xs text-slate-800">{String(r[c] ?? '—')}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <EnterpriseDataTable
+            data={rows}
+            exportFileName={`${selectedDataset}.csv`}
+            columns={selectedColumns.map((col) => ({
+              id: col,
+              accessorKey: col,
+              header: col,
+              cell: (info) => String(info.getValue() ?? '—'),
+            }))}
+          />
         )}
       </Card>
 

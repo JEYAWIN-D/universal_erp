@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '@custom-erp/ui';
-import { Plus, CheckCircle2 } from 'lucide-react';
+import { Plus, CheckCircle2, Activity } from 'lucide-react';
 import { apiFetch, ApiClientError } from '../../lib/api.js';
 
 interface EngagementDTO {
@@ -29,6 +29,22 @@ export function AuditorWorkspace({ token }: { token: string }) {
   const engagementsQuery = useQuery({
     queryKey: ['governance-engagements'],
     queryFn: () => apiFetch<EngagementDTO[]>('/api/v1/governance/engagements', { token }),
+    enabled: Boolean(token),
+  });
+
+  const healthQuery = useQuery({
+    queryKey: ['governance-system-health'],
+    queryFn: () =>
+      apiFetch<{
+        status: string;
+        dbLatencyMs: number;
+        uptimeSeconds: number;
+        memoryRssMb: number;
+        outbox: { pending: number; failed: number };
+        devices: { active: number; staleUnsynced24h: number };
+        storedFiles: number;
+        securityEvents24h: number;
+      }>('/api/v1/governance/system-health', { token }),
     enabled: Boolean(token),
   });
 
@@ -119,6 +135,37 @@ export function AuditorWorkspace({ token }: { token: string }) {
           </div>
         )}
       </Card>
+
+      {healthQuery.data?.data && (
+        <Card title="System Health & Observability">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+            <div className="rounded border border-slate-200 p-3">
+              <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                <Activity className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                <span>API &amp; DB Health</span>
+              </div>
+              <div className="mt-1 text-slate-600">Status: <strong>{healthQuery.data.data.status}</strong></div>
+              <div className="text-slate-600">DB Latency: {healthQuery.data.data.dbLatencyMs} ms</div>
+              <div className="text-slate-600">Memory: {healthQuery.data.data.memoryRssMb} MB</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Outbox Job Queue</div>
+              <div className="mt-1 text-slate-600">Pending: {healthQuery.data.data.outbox.pending}</div>
+              <div className="text-slate-600">Failed (DLQ): {healthQuery.data.data.outbox.failed}</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Devices &amp; Sync</div>
+              <div className="mt-1 text-slate-600">Active Sessions: {healthQuery.data.data.devices.active}</div>
+              <div className="text-slate-600">Stale (&gt;24h): {healthQuery.data.data.devices.staleUnsynced24h}</div>
+            </div>
+            <div className="rounded border border-slate-200 p-3">
+              <div className="font-semibold text-slate-900">Storage &amp; Security</div>
+              <div className="mt-1 text-slate-600">Stored Files: {healthQuery.data.data.storedFiles}</div>
+              <div className="text-slate-600">Security Alerts (24h): {healthQuery.data.data.securityEvents24h}</div>
+            </div>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

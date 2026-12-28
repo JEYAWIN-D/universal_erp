@@ -89,4 +89,10 @@ export class GovernanceController {
       meta: { requestId },
     };
   }
+
+  @Get('governance/system-health')
+  async getSystemHealth(@Req() req: AuthenticatedRequest) {
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    return { data: await this.governance.getSystemHealth(req.actor), meta: { requestId } };
+  }
 }
