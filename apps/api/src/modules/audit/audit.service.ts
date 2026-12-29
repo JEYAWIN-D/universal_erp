@@ -13,7 +13,7 @@ export interface RecordAuditInput {
   reason?: string;
   ipAddress?: string;
   deviceId?: string;
-  correlationId: string;
+  correlationId?: string;
 }
 
 @Injectable()
@@ -54,7 +54,7 @@ export class AuditService {
         reason: input.reason,
         ipAddress: input.ipAddress,
         deviceId: input.deviceId,
-        correlationId: input.correlationId,
+        correlationId: input.correlationId ?? newUuidV7(),
         prevHash,
         rowHash,
       },

@@ -172,12 +172,20 @@ export class MaterialRequirementService {
         }
       }
 
+      const resolvedWarehouseId =
+        input.warehouseId ??
+        (
+          await tx.warehouse.findFirstOrThrow({
+            where: { tenantId: actor.tenantId },
+          })
+        ).id;
+
       const run = await tx.mrpRun.create({
         data: {
           id: newUuidV7(),
           tenantId: actor.tenantId,
           companyId: input.companyId,
-          warehouseId: input.warehouseId,
+          warehouseId: resolvedWarehouseId,
           runNumber,
           status: 'DRAFT',
           horizonDays,

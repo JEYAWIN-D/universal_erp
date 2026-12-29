@@ -81,13 +81,21 @@ export class PurchaseOrderService {
 
       const poId = newUuidV7();
       const draftNumber = `DRAFT-PO-${poId.slice(0, 8).toUpperCase()}`;
+      const resolvedBranchId =
+        input.branchId ??
+        (
+          await tx.branch.findFirstOrThrow({
+            where: { tenantId: actor.tenantId, companyId: input.companyId },
+            select: { id: true },
+          })
+        ).id;
 
       const created = await tx.purchaseOrder.create({
         data: {
           id: poId,
           tenantId: actor.tenantId,
           companyId: input.companyId,
-          branchId: input.branchId,
+          branchId: resolvedBranchId,
           vendorId: input.vendorId,
           configVersionId,
           draftNumber,
