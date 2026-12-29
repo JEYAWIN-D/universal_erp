@@ -21,8 +21,8 @@ export class WorkflowController {
   @Get('inbox')
   async getInbox(@Req() req: AuthenticatedRequest) {
     const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
-    const items = await withTenantTransaction(this.prisma, req.actor.tenantId, (tx) =>
-      tx.approvalInstance.findMany({
+    const items = await withTenantTransaction(this.prisma, req.actor.tenantId, async (tx) => {
+      const pending = await tx.approvalInstance.findMany({
         where: {
           tenantId: req.actor.tenantId,
           status: { in: ['SUBMITTED', 'UNDER_REVIEW'] },
@@ -32,8 +32,43 @@ export class WorkflowController {
         },
         orderBy: { createdAt: 'desc' },
         take: 50,
-      }),
-    );
+      });
+
+      const poIds = pending
+        .filter((i) => i.documentType === 'PURCHASE_ORDER')
+        .map((i) => i.documentId);
+      if (poIds.length === 0) return pending;
+
+      const pos = await tx.purchaseOrder.findMany({
+        where: { tenantId: req.actor.tenantId, id: { in: poIds } },
+        select: { id: true, status: true },
+      });
+      const poStatusById = new Map(pos.map((p) => [p.id, p.status]));
+
+      const staleIds: string[] = [];
+      const active = pending.filter((inst) => {
+        if (inst.documentType !== 'PURCHASE_ORDER') return true;
+        const poStatus = poStatusById.get(inst.documentId);
+        if (!poStatus || ['APPROVED', 'POSTED', 'REJECTED', 'CANCELLED', 'REVERSED'].includes(poStatus)) {
+          staleIds.push(inst.id);
+          return false;
+        }
+        return true;
+      });
+
+      if (staleIds.length > 0) {
+        await tx.approvalStep.updateMany({
+          where: { approvalInstanceId: { in: staleIds }, status: 'PENDING' },
+          data: { status: 'APPROVED', decidedAt: new Date() },
+        });
+        await tx.approvalInstance.updateMany({
+          where: { id: { in: staleIds } },
+          data: { status: 'APPROVED' },
+        });
+      }
+
+      return active;
+    });
 
     const actionable = items.filter((inst) =>
       inst.steps.some(

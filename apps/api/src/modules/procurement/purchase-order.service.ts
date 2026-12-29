@@ -341,6 +341,30 @@ export class PurchaseOrderService {
         },
       });
 
+      const openInstances =
+        typeof tx.approvalInstance?.findMany === 'function'
+          ? await tx.approvalInstance.findMany({
+              where: {
+                tenantId: actor.tenantId,
+                documentType: 'PURCHASE_ORDER',
+                documentId: po.id,
+                status: { in: ['SUBMITTED', 'UNDER_REVIEW'] },
+              },
+              select: { id: true },
+            })
+          : [];
+      if (openInstances.length > 0) {
+        const instIds = openInstances.map((i) => i.id);
+        await tx.approvalStep.updateMany({
+          where: { approvalInstanceId: { in: instIds }, status: 'PENDING' },
+          data: { status: 'APPROVED', decidedBy: actor.userId, decidedAt: new Date() },
+        });
+        await tx.approvalInstance.updateMany({
+          where: { id: { in: instIds } },
+          data: { status: 'APPROVED' },
+        });
+      }
+
       await this.audit.recordEvent(tx, {
         tenantId: actor.tenantId,
         actorId: actor.userId,
@@ -373,6 +397,30 @@ export class PurchaseOrderService {
         where: { id: po.id },
         data: { status: 'REJECTED', updatedBy: actor.userId, version: { increment: 1 } },
       });
+
+      const openInstances =
+        typeof tx.approvalInstance?.findMany === 'function'
+          ? await tx.approvalInstance.findMany({
+              where: {
+                tenantId: actor.tenantId,
+                documentType: 'PURCHASE_ORDER',
+                documentId: po.id,
+                status: { in: ['SUBMITTED', 'UNDER_REVIEW'] },
+              },
+              select: { id: true },
+            })
+          : [];
+      if (openInstances.length > 0) {
+        const instIds = openInstances.map((i) => i.id);
+        await tx.approvalStep.updateMany({
+          where: { approvalInstanceId: { in: instIds }, status: 'PENDING' },
+          data: { status: 'REJECTED', decidedBy: actor.userId, decidedAt: new Date(), comment: reason },
+        });
+        await tx.approvalInstance.updateMany({
+          where: { id: { in: instIds } },
+          data: { status: 'REJECTED' },
+        });
+      }
 
       await this.audit.recordEvent(tx, {
         tenantId: actor.tenantId,
