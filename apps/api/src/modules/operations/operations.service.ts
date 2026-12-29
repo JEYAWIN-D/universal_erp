@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaClient, newUuidV7, withTenantTransaction } from '@custom-erp/db';
 import type { AuthenticatedActor } from '@custom-erp/shared-types';
@@ -426,7 +426,18 @@ export class OperationsService {
   }
 
   async listSummary(actor: AuthenticatedActor) {
-    this.policy.assertCan({ actor, permission: 'dispatch.shipments.shipment.create' });
+    const opsPerms = [
+      'dispatch.shipments.shipment.create',
+      'production.orders.production_order.create',
+      'qc.inspections.inspection.create',
+      'packing.containers.container.create',
+      'inventory.stock.balance.read',
+      'system.superadmin.full_control',
+    ];
+    const allowed = opsPerms.some((p) => this.policy.evaluateAccess({ actor, permission: p }).allowed);
+    if (!allowed) {
+      throw new ForbiddenException('Denied: user lacks required operations read/execution permission.');
+    }
     return withTenantTransaction(this.prisma, actor.tenantId, async (tx) => {
       const [productionOrders, containers, shipments, boms, qcInspections] = await Promise.all([
         tx.productionOrder.findMany({ where: { tenantId: actor.tenantId }, orderBy: { createdAt: 'desc' }, take: 25 }),
