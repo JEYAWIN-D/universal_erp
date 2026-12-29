@@ -41,6 +41,8 @@ import { PackingDispatchService } from './modules/operations/packing-dispatch.se
 import { QualityDispatchController } from './modules/operations/quality-dispatch.controller.js';
 import { ManufacturingCostingService } from './modules/operations/manufacturing-costing.service.js';
 import { ManufacturingCostingController } from './modules/operations/manufacturing-costing.controller.js';
+import { UniversalProductionService } from './modules/operations/universal-production.service.js';
+import { UniversalProductionController } from './modules/operations/universal-production.controller.js';
 import { CalendarService } from './modules/calendar/calendar.service.js';
 import { CalendarController } from './modules/calendar/calendar.controller.js';
 import { TraceabilityService } from './modules/traceability/traceability.service.js';
@@ -113,6 +115,7 @@ export class HealthController {
     MrpExecutionController,
     QualityDispatchController,
     ManufacturingCostingController,
+    UniversalProductionController,
     CalendarController,
     TraceabilityController,
     SecurityController,
@@ -168,6 +171,7 @@ export class HealthController {
     QualityService,
     PackingDispatchService,
     ManufacturingCostingService,
+    UniversalProductionService,
     CalendarService,
     TraceabilityService,
     SecurityService,

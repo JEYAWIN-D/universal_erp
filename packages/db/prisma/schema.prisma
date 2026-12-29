@@ -2793,3 +2793,195 @@ model TemporaryPermission {
   @@map("temporary_permissions")
   @@schema("app")
 }
+
+// ============================================================================
+// UNIVERSAL PRODUCTION MODULE (DYNAMIC FORMS, ROUTES, PLANS, BATCHES, ALLOCATIONS, ENTRIES)
+// ============================================================================
+
+model ProductionFormTemplate {
+  id              String   @id @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  code            String
+  name            String
+  description     String?
+  departmentCode  String?  @map("department_code")
+  stageCode       String?  @map("stage_code")
+  itemCategory    String?  @map("item_category")
+  machineCategory String?  @map("machine_category")
+  status          String   @default("DRAFT") // DRAFT, PUBLISHED, ARCHIVED
+  activeVersionNo Int      @default(1) @map("active_version_no")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String   @map("created_by") @db.Uuid
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  versions ProductionFormVersion[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, status])
+  @@map("production_form_templates")
+  @@schema("app")
+}
+
+model ProductionFormVersion {
+  id          String    @id @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  templateId  String    @map("template_id") @db.Uuid
+  versionNo   Int       @map("version_no")
+  status      String    @default("DRAFT") // DRAFT, PUBLISHED, ARCHIVED
+  fieldsJson  Json      @default("[]") @map("fields_json")
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String    @map("created_by") @db.Uuid
+
+  template ProductionFormTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, templateId, versionNo])
+  @@map("production_form_versions")
+  @@schema("app")
+}
+
+model ProductionRoute {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  companyId    String   @map("company_id") @db.Uuid
+  code         String
+  name         String
+  description  String?
+  industryType String   @default("GENERAL") @map("industry_type")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String   @map("created_by") @db.Uuid
+
+  stages ProductionRouteStage[]
+
+  @@unique([tenantId, code])
+  @@map("production_routes")
+  @@schema("app")
+}
+
+model ProductionRouteStage {
+  id               String  @id @db.Uuid
+  tenantId         String  @map("tenant_id") @db.Uuid
+  routeId          String  @map("route_id") @db.Uuid
+  seqNo            Int     @map("seq_no")
+  stageCode        String  @map("stage_code")
+  stageName        String  @map("stage_name")
+  departmentCode   String? @map("department_code")
+  workCentreId     String? @map("work_centre_id") @db.Uuid
+  formTemplateId   String? @map("form_template_id") @db.Uuid
+  estimatedMinutes Int     @default(60) @map("estimated_minutes")
+  allowedWastagePct Decimal @default(0) @map("allowed_wastage_pct") @db.Decimal(5, 2)
+  qcRequired       Boolean @default(false) @map("qc_required")
+  isParallel       Boolean @default(false) @map("is_parallel")
+  isOptional       Boolean @default(false) @map("is_optional")
+  requiresApproval Boolean @default(false) @map("requires_approval")
+
+  route ProductionRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, routeId, seqNo])
+  @@map("production_route_stages")
+  @@schema("app")
+}
+
+model ProductionPlan {
+  id           String    @id @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  companyId    String    @map("company_id") @db.Uuid
+  planNumber   String    @map("plan_number")
+  sourceType   String    @default("MANUAL") // SALES_ORDER, REORDER, INTERNAL, MANUAL
+  salesOrderId String?   @map("sales_order_id") @db.Uuid
+  itemId       String    @map("item_id") @db.Uuid
+  plannedQty   Decimal   @map("planned_qty") @db.Decimal(18, 6)
+  uomCode      String    @map("uom_code")
+  priority     String    @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  startDate    DateTime  @map("start_date") @db.Timestamptz(6)
+  dueDate      DateTime  @map("due_date") @db.Timestamptz(6)
+  routeId      String?   @map("route_id") @db.Uuid
+  status       String    @default("DRAFT") // DRAFT, APPROVED, IN_PROGRESS, COMPLETED, CANCELLED
+  notes        String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String    @map("created_by") @db.Uuid
+
+  @@unique([tenantId, planNumber])
+  @@index([tenantId, status])
+  @@map("production_plans")
+  @@schema("app")
+}
+
+model ProductionBatch {
+  id                String   @id @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  productionOrderId String   @map("production_order_id") @db.Uuid
+  batchNumber       String   @map("batch_number")
+  plannedQty        Decimal  @map("planned_qty") @db.Decimal(18, 6)
+  completedQty      Decimal  @default(0) @map("completed_qty") @db.Decimal(18, 6)
+  rejectedQty       Decimal  @default(0) @map("rejected_qty") @db.Decimal(18, 6)
+  wastageQty        Decimal  @default(0) @map("wastage_qty") @db.Decimal(18, 6)
+  reworkQty         Decimal  @default(0) @map("rework_qty") @db.Decimal(18, 6)
+  status            String   @default("PLANNED") // PLANNED, IN_PROGRESS, QC_PENDING, COMPLETED
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String   @map("created_by") @db.Uuid
+
+  @@unique([tenantId, batchNumber])
+  @@index([tenantId, productionOrderId])
+  @@map("production_batches")
+  @@schema("app")
+}
+
+model ProductionMachineAllocation {
+  id                String    @id @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  productionOrderId String    @map("production_order_id") @db.Uuid
+  batchId           String?   @map("batch_id") @db.Uuid
+  stageCode         String    @map("stage_code")
+  machineId         String    @map("machine_id") @db.Uuid
+  operatorId        String?   @map("operator_id") @db.Uuid
+  shiftCode         String    @default("SHIFT-A") @map("shift_code")
+  plannedQty        Decimal   @map("planned_qty") @db.Decimal(18, 6)
+  actualQty         Decimal   @default(0) @map("actual_qty") @db.Decimal(18, 6)
+  downtimeMinutes   Int       @default(0) @map("downtime_minutes")
+  downtimeReason    String?   @map("downtime_reason")
+  status            String    @default("ALLOCATED") // ALLOCATED, RUNNING, PAUSED, COMPLETED
+  startedAt         DateTime? @map("started_at") @db.Timestamptz(6)
+  endedAt           DateTime? @map("ended_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String    @map("created_by") @db.Uuid
+
+  @@index([tenantId, machineId, status])
+  @@index([tenantId, productionOrderId])
+  @@map("production_machine_allocations")
+  @@schema("app")
+}
+
+model ProductionEntry {
+  id                String   @id @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  companyId         String   @map("company_id") @db.Uuid
+  productionOrderId String   @map("production_order_id") @db.Uuid
+  batchId           String?  @map("batch_id") @db.Uuid
+  allocationId      String?  @map("allocation_id") @db.Uuid
+  stageCode         String   @map("stage_code")
+  machineId         String?  @map("machine_id") @db.Uuid
+  operatorId        String   @map("operator_id") @db.Uuid
+  shiftCode         String   @default("SHIFT-A") @map("shift_code")
+  formVersionId     String?  @map("form_version_id") @db.Uuid
+  entryDate         DateTime @default(now()) @map("entry_date") @db.Timestamptz(6)
+  inputQty          Decimal  @default(0) @map("input_qty") @db.Decimal(18, 6)
+  outputQty         Decimal  @default(0) @map("output_qty") @db.Decimal(18, 6)
+  rejectedQty       Decimal  @default(0) @map("rejected_qty") @db.Decimal(18, 6)
+  wastageQty        Decimal  @default(0) @map("wastage_qty") @db.Decimal(18, 6)
+  reworkQty         Decimal  @default(0) @map("rework_qty") @db.Decimal(18, 6)
+  downtimeMinutes   Int      @default(0) @map("downtime_minutes")
+  formDataJson      Json     @default("{}") @map("form_data_json")
+  status            String   @default("DRAFT") // DRAFT, SUBMITTED, APPROVED
+  remarks           String?
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String   @map("created_by") @db.Uuid
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([tenantId, productionOrderId, stageCode])
+  @@index([tenantId, status, entryDate])
+  @@map("production_entries")
+  @@schema("app")
+}

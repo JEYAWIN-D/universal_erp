@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '@custom-erp/ui';
-import { PackagePlus, Factory, ShieldCheck, Truck, Check, Scale, Cpu, Calculator } from 'lucide-react';
+import { PackagePlus, Factory, ShieldCheck, Truck, Check, Scale, Cpu, Calculator, FileText } from 'lucide-react';
 import { apiFetch, ApiClientError } from '../../lib/api.js';
 import { WeighbridgeWorkspace } from './WeighbridgeWorkspace.js';
 import { MrpAndExecutionTab } from './MrpAndExecutionTab.js';
 import { QualityAndDispatchTab } from './QualityAndDispatchTab.js';
 import { CostingAndLabourTab } from './CostingAndLabourTab.js';
+import { UniversalProductionWorkspace } from './UniversalProductionWorkspace.js';
 
 const DISPATCH_STAGES = [
   '1. Picked',
@@ -19,7 +20,7 @@ const DISPATCH_STAGES = [
 
 export function OperationsWorkspace({ token }: { token: string }) {
   const queryClient = useQueryClient();
-  const [opsTab, setOpsTab] = useState<'ops' | 'weighbridge' | 'mrp' | 'qc' | 'costing'>('ops');
+  const [opsTab, setOpsTab] = useState<'universal' | 'ops' | 'weighbridge' | 'mrp' | 'qc' | 'costing'>('universal');
   const [serialNo, setSerialNo] = useState('');
   const [prodQty, setProdQty] = useState('10');
   const [bomId, setBomId] = useState('');
@@ -279,7 +280,11 @@ export function OperationsWorkspace({ token }: { token: string }) {
             BOM-snapshotted Production Orders, Weighbridge Gate &amp; Scale Capture, QC transitions, Packing, and Dispatch.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant={opsTab === 'universal' ? 'primary' : 'secondary'} onClick={() => setOpsTab('universal')}>
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            <span>Universal Production &amp; Forms</span>
+          </Button>
           <Button size="sm" variant={opsTab === 'ops' ? 'primary' : 'secondary'} onClick={() => setOpsTab('ops')}>
             <Factory className="h-4 w-4" aria-hidden="true" />
             <span>Production, QC &amp; Dispatch</span>
@@ -303,7 +308,15 @@ export function OperationsWorkspace({ token }: { token: string }) {
         </div>
       </div>
 
-      {opsTab === 'weighbridge' ? (
+      {opsTab === 'universal' ? (
+        <UniversalProductionWorkspace
+          token={token}
+          companyId={companies[0]?.id ?? ''}
+          items={items}
+          machines={workCentres.flatMap((w) => w.machines)}
+          productionOrders={summary?.productionOrders ?? []}
+        />
+      ) : opsTab === 'weighbridge' ? (
         <WeighbridgeWorkspace token={token} />
       ) : opsTab === 'mrp' ? (
         <MrpAndExecutionTab token={token} />
