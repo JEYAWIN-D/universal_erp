@@ -15,11 +15,20 @@ const DEPARTMENT_ROLES: Array<{
   code: string;
   name: string;
   departmentCode: string;
-  recordScope: 'OWN' | 'DEPARTMENT' | 'BRANCH' | 'COMPANY';
+  recordScope: 'OWN' | 'DEPARTMENT' | 'BRANCH' | 'COMPANY' | 'TENANT';
   maxApprovalAmount: string | null;
   description: string;
   permissions: string[];
 }> = [
+  {
+    code: 'SUPERADMIN',
+    name: 'Super Administrator (Full Control)',
+    departmentCode: 'EXEC',
+    recordScope: 'TENANT',
+    maxApprovalAmount: null,
+    description: 'Unrestricted SuperAdmin authority to control and monitor all ERP modules, users, roles, approvals, and audit trails.',
+    permissions: Array.from(new Set([...ALL_ADMIN_PERMS, 'system.superadmin.full_control'])),
+  },
   {
     code: 'MD',
     name: 'Managing Director (MD)',
@@ -314,6 +323,7 @@ export async function runRbacRolesSeed() {
     console.log(`Seeded ${DEPARTMENT_ROLES.length} banking-grade departmental roles.`);
 
     const ROLE_USER_EMAILS: Record<string, string> = {
+      SUPERADMIN: 'superadmin@dasaerp.com',
       MD: 'md@dasaerp.com',
       CEO: 'ceo@dasaerp.com',
       COO: 'coo@dasaerp.com',

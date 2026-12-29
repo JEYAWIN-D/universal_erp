@@ -69,11 +69,12 @@ const MATRIX_PERMISSIONS = [
   'governance.auditor.engagement.signoff',
   'iam.users.user.read',
   'iam.users.user.create',
+  'system.superadmin.full_control',
 ];
 
 export function UsersAndRolesWorkspace({ token }: { token: string }) {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<'users' | 'matrix' | 'inspector' | 'delegations' | 'review'>('users');
+  const [tab, setTab] = useState<'users' | 'matrix' | 'inspector' | 'delegations' | 'review' | 'monitor'>('users');
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
@@ -172,6 +173,43 @@ export function UsersAndRolesWorkspace({ token }: { token: string }) {
         }>;
       }>('/api/v1/iam/access-review', { token }),
     enabled: Boolean(token && tab === 'review'),
+  });
+
+  const monitorQuery = useQuery({
+    queryKey: ['iam-superadmin-monitor'],
+    queryFn: () =>
+      apiFetch<{
+        identity: {
+          totalUsers: number;
+          activeUsers: number;
+          inactiveUsers: number;
+          totalRoles: number;
+          activeSessions: number;
+          activeDelegations: number;
+          activeTempPerms: number;
+        };
+        modules: {
+          purchaseOrders: number;
+          salesOrders: number;
+          salesInvoices: number;
+          productionOrders: number;
+          stockLots: number;
+          journalEntries: number;
+          payrollRuns: number;
+          qcInspections: number;
+          openNcrs: number;
+          gatePasses: number;
+        };
+        recentAuditEvents: Array<{
+          id: string;
+          actorId: string;
+          action: string;
+          entityType: string;
+          entityId: string | null;
+          createdAt: string;
+        }>;
+      }>('/api/v1/iam/superadmin/monitor', { token }),
+    enabled: Boolean(token && tab === 'monitor'),
   });
 
   const createUser = useMutation({
@@ -321,6 +359,7 @@ export function UsersAndRolesWorkspace({ token }: { token: string }) {
                 ['inspector', 'Access Simulator'],
                 ['delegations', 'Delegations & Temp'],
                 ['review', 'Access Review & SoD'],
+                ['monitor', 'SuperAdmin Monitor'],
               ] as const
             ).map(([k, label]) => (
               <Button key={k} size="sm" variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>
@@ -702,6 +741,54 @@ export function UsersAndRolesWorkspace({ token }: { token: string }) {
                 </div>
               ))}
             </div>
+          </Card>
+        </div>
+      )}
+
+      {tab === 'monitor' && monitorQuery.data?.data && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
+            <Card><div className="text-xs text-[#465952]">Total Users</div><div className="mt-1 text-2xl font-bold text-[#14241E]">{monitorQuery.data.data.identity.totalUsers}</div></Card>
+            <Card><div className="text-xs text-[#465952]">Active Users</div><div className="mt-1 text-2xl font-bold text-[#065F46]">{monitorQuery.data.data.identity.activeUsers}</div></Card>
+            <Card><div className="text-xs text-[#465952]">Inactive</div><div className="mt-1 text-2xl font-bold text-rose-700">{monitorQuery.data.data.identity.inactiveUsers}</div></Card>
+            <Card><div className="text-xs text-[#465952]">Active Roles</div><div className="mt-1 text-2xl font-bold text-[#14241E]">{monitorQuery.data.data.identity.totalRoles}</div></Card>
+            <Card><div className="text-xs text-[#465952]">Live Sessions</div><div className="mt-1 text-2xl font-bold text-[#B8652B]">{monitorQuery.data.data.identity.activeSessions}</div></Card>
+            <Card><div className="text-xs text-[#465952]">Delegations</div><div className="mt-1 text-2xl font-bold text-[#14241E]">{monitorQuery.data.data.identity.activeDelegations}</div></Card>
+            <Card><div className="text-xs text-[#465952]">Temp Grants</div><div className="mt-1 text-2xl font-bold text-amber-700">{monitorQuery.data.data.identity.activeTempPerms}</div></Card>
+          </div>
+
+          <Card title="System-Wide Module Telemetry (Live PostgreSQL Counts)">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 text-xs">
+              {Object.entries(monitorQuery.data.data.modules).map(([modKey, count]) => (
+                <div key={modKey} className="rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-3">
+                  <div className="font-medium capitalize text-[#465952]">
+                    {modKey.replace(/([A-Z])/g, ' $1')}
+                  </div>
+                  <div className="mt-1 text-xl font-bold tabular-nums text-[#064E3B]">{count}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card title="Live Security & Transaction Audit Stream (Latest 25 Events)">
+            {monitorQuery.data.data.recentAuditEvents.length === 0 ? (
+              <p className="text-xs text-[#7A8C84]">No audit events recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-[#E5DDD0]/60 text-xs">
+                {monitorQuery.data.data.recentAuditEvents.map((ev) => (
+                  <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <div>
+                      <span className="font-semibold text-[#14241E]">{ev.action}</span>{' '}
+                      <span className="text-[#465952]">on {ev.entityType}</span>{' '}
+                      {ev.entityId && <span className="font-mono text-[11px] text-[#7A8C84]">({ev.entityId.slice(0, 8)})</span>}
+                    </div>
+                    <div className="text-[11px] text-[#7A8C84]">
+                      Actor {ev.actorId.slice(0, 8)} • {new Date(ev.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
       )}

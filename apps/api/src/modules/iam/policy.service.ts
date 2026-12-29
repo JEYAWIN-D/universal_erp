@@ -65,6 +65,19 @@ export class PolicyService {
   evaluateAccess(input: PolicyCheckInput): AccessExplanation {
     const { actor, permission } = input;
 
+    // SuperAdmin holds full platform control and monitoring authority across all modules and scopes.
+    if (
+      actor.permissions.includes('system.superadmin.full_control') ||
+      actor.permissions.includes('*')
+    ) {
+      return {
+        allowed: true,
+        permission,
+        policyRule: 'ALLOW',
+        reason: 'Allowed: SUPERADMIN full-control authority.',
+      };
+    }
+
     if (!actor.permissions.includes(permission)) {
       return {
         allowed: false,

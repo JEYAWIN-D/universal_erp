@@ -745,4 +745,96 @@ export class UsersController {
     );
     return { data: { revoked: true }, meta: { requestId } };
   }
+
+  @Get('superadmin/monitor')
+  async getSuperAdminMonitor(@Req() req: AuthenticatedRequest) {
+    this.policy.assertCan({ actor: req.actor, permission: 'iam.users.user.read' });
+    const requestId = (req.headers['x-request-id'] as string) ?? 'req-unknown';
+    const data = await withTenantTransaction(this.prisma, req.actor.tenantId, async (tx) => {
+      const now = new Date();
+      const [
+        totalUsers,
+        activeUsers,
+        totalRoles,
+        activeSessions,
+        activeDelegations,
+        activeTempPerms,
+        purchaseOrders,
+        salesOrders,
+        salesInvoices,
+        productionOrders,
+        stockLots,
+        journalEntries,
+        payrollRuns,
+        qcInspections,
+        openNcrs,
+        gatePasses,
+        recentAuditEvents,
+      ] = await Promise.all([
+        tx.user.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.user.count({ where: { tenantId: req.actor.tenantId, isActive: true } }),
+        tx.role.count({ where: { tenantId: req.actor.tenantId, isActive: true } }),
+        tx.deviceSession.count({
+          where: { tenantId: req.actor.tenantId, revokedAt: null, expiresAt: { gt: now } },
+        }),
+        tx.approvalDelegation.count({
+          where: { tenantId: req.actor.tenantId, isActive: true, endsAt: { gt: now } },
+        }),
+        tx.temporaryPermission.count({
+          where: { tenantId: req.actor.tenantId, revokedAt: null, expiresAt: { gt: now } },
+        }),
+        tx.purchaseOrder.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.salesOrder.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.salesInvoice.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.productionOrder.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.stockBalance.count({ where: { tenantId: req.actor.tenantId, qtyOnHand: { gt: 0 } } }),
+        tx.journalEntry.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.payrollRun.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.qcInspection.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.nonConformanceReport.count({
+          where: { tenantId: req.actor.tenantId, status: { not: 'CLOSED' } },
+        }),
+        tx.gatePass.count({ where: { tenantId: req.actor.tenantId } }),
+        tx.auditEvent.findMany({
+          where: { tenantId: req.actor.tenantId },
+          orderBy: { createdAt: 'desc' },
+          take: 25,
+          select: {
+            id: true,
+            actorId: true,
+            action: true,
+            entityType: true,
+            entityId: true,
+            createdAt: true,
+          },
+        }),
+      ]);
+
+      return {
+        identity: {
+          totalUsers,
+          activeUsers,
+          inactiveUsers: totalUsers - activeUsers,
+          totalRoles,
+          activeSessions,
+          activeDelegations,
+          activeTempPerms,
+        },
+        modules: {
+          purchaseOrders,
+          salesOrders,
+          salesInvoices,
+          productionOrders,
+          stockLots,
+          journalEntries,
+          payrollRuns,
+          qcInspections,
+          openNcrs,
+          gatePasses,
+        },
+        recentAuditEvents,
+      };
+    });
+    return { data, meta: { requestId } };
+  }
 }

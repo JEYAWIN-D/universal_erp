@@ -16,6 +16,7 @@ export interface LoginSuccessPayload {
 }
 
 const ROLE_QUICK_LOGINS = [
+  { label: 'Super Admin (Full Control & Monitor)', email: 'superadmin@dasaerp.com' },
   { label: 'Primary Admin (TENANT_ADMIN)', email: 'dasaerp@dasaerp.com' },
   { label: 'Second Approver / SoD (TENANT_ADMIN)', email: 'approver@dasaerp.com' },
   { label: 'Managing Director (MD)', email: 'md@dasaerp.com' },
